@@ -45,7 +45,7 @@ export const SESSION_COOKIE_OPTIONS = {
 };
 
 export function verifyToken(token: string) {
-  if (!token) {
+  if (!token || typeof token !== "string") {
     throw new Error("Missing auth token");
   }
 

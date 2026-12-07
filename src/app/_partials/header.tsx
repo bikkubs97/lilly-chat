@@ -119,11 +119,18 @@ export default function Header() {
                         <Link href="/chat" aria-current={isActive("/chat") ? "page" : undefined} className={desktopLinkClass("/chat")}>Chat</Link>
                         <Link href="/journal" aria-current={isActive("/journal") ? "page" : undefined} className={desktopLinkClass("/journal")}>Journal</Link>
                         <Link href="/moodboard" aria-current={isActive("/moodboard") ? "page" : undefined} className={desktopLinkClass("/moodboard")}>Moodboard</Link>
-                        {!nickname && (
-                            <>
-                            <Link href="/signup" aria-current={isActive("/signup") ? "page" : undefined} className={desktopLinkClass("/signup")}>Sign Up</Link>
-                            <Link href="/login" aria-current={isActive("/login") ? "page" : undefined} className={desktopLinkClass("/login")}>Login</Link>
-                            </>
+                        {nickname ? (
+                            <span title={nickname} className={`${desktopLinkClass("/signup")} w-24 justify-center gap-1.5`}>
+                                <UserIcon className="size-3.5 shrink-0 text-pink-700" aria-hidden="true" />
+                                <span className="truncate">{nickname}</span>
+                            </span>
+                        ) : (
+                            <Link href="/signup" aria-current={isActive("/signup") ? "page" : undefined} className={`${desktopLinkClass("/signup")} w-24 justify-center`}>Sign Up</Link>
+                        )}
+                        {nickname ? (
+                            <button type="button" onClick={handleLogout} className={`${desktopLinkClass("/login")} w-16 justify-center`}>Logout</button>
+                        ) : (
+                            <Link href="/login" aria-current={isActive("/login") ? "page" : undefined} className={`${desktopLinkClass("/login")} w-16 justify-center`}>Login</Link>
                         )}
                     </div>
 
@@ -131,15 +138,6 @@ export default function Header() {
                         {isDarkMode ? <Sun className="size-5" /> : <Moon className="size-5" />}
                     </Button>
 
-                    {nickname ? (
-                        <>
-                            <div className="flex max-w-36 items-center gap-2 rounded-full border border-emerald-900/10 bg-white/65 px-3 py-2 text-sm font-medium text-slate-900">
-                                <UserIcon className="size-4 shrink-0 text-pink-700" />
-                                <span className="truncate">{nickname}</span>
-                            </div>
-                            <Button variant="outline" size="sm" onClick={handleLogout}>Logout</Button>
-                        </>
-                    ) : null}
                 </nav>
 
                 <div className="flex shrink-0 items-center gap-1 md:hidden">
@@ -159,18 +157,20 @@ export default function Header() {
                         <Link href="/chat" onClick={closeMenu} className={mobileLinkClass("/chat")}>Chat</Link>
                         <Link href="/journal" onClick={closeMenu} className={mobileLinkClass("/journal")}>Journal</Link>
                         <Link href="/moodboard" onClick={closeMenu} className={mobileLinkClass("/moodboard")}>Moodboard</Link>
-                        {!nickname && <Link href="/signup" onClick={closeMenu} className={mobileLinkClass("/signup")}>Sign Up</Link>}
-                        {!nickname && <Link href="/login" onClick={closeMenu} className={mobileLinkClass("/login")}>Login</Link>}
+                        {nickname ? (
+                            <span title={nickname} className={`${mobileLinkClass("/signup")} flex items-center justify-center gap-2`}>
+                                <UserIcon className="size-4 shrink-0 text-pink-700" aria-hidden="true" />
+                                <span className="truncate">{nickname}</span>
+                            </span>
+                        ) : (
+                            <Link href="/signup" onClick={closeMenu} className={mobileLinkClass("/signup")}>Sign Up</Link>
+                        )}
+                        {nickname ? (
+                            <button type="button" onClick={() => { void handleLogout(); closeMenu(); }} className={mobileLinkClass("/login")}>Logout</button>
+                        ) : (
+                            <Link href="/login" onClick={closeMenu} className={mobileLinkClass("/login")}>Login</Link>
+                        )}
                     </div>
-
-                    {nickname && (
-                        <div className="flex items-center gap-2">
-                            <div className="min-w-0 flex-1 rounded-2xl border border-emerald-900/10 bg-emerald-50/90 px-4 py-3 text-center text-sm font-medium text-slate-900">
-                                <span className="truncate">Hi {nickname}</span>
-                            </div>
-                            <Button variant="outline" onClick={() => { void handleLogout(); closeMenu(); }} className="rounded-2xl">Logout</Button>
-                        </div>
-                    )}
                 </nav>
             )}
         </header>

@@ -8,12 +8,16 @@ export async function GET(req: NextRequest) {
   try {
     const user = verifyToken(getTokenFromRequest(req));
     await connectToDatabase();
-    const conversations = await Conversation.find({ userId: new mongoose.Types.ObjectId(user.userId) })
+    const userId = new mongoose.Types.ObjectId(user.userId);
+    const [conversations, total] = await Promise.all([
+      Conversation.find({ userId })
       .select("title updatedAt messages")
       .sort({ updatedAt: -1 })
       .limit(50)
-      .lean();
-    return NextResponse.json({ conversations });
+      .lean(),
+      Conversation.countDocuments({ userId }),
+    ]);
+    return NextResponse.json({ conversations, total });
   } catch {
     return NextResponse.json({ error: "Please log in to view chat history." }, { status: 401 });
   }

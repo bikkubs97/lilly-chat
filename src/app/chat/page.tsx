@@ -2,8 +2,10 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { LoaderCircle, LockKeyhole, Mic, Pause, Send, Square, Volume2, Plus, Trash2 } from "lucide-react";
+import { LoaderCircle, LockKeyhole, MessageCircle, Mic, Pause, Send, Square, Volume2 } from "lucide-react";
 import Header from "../_partials/header";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import LillyFlowerScatter from "@/components/illustrations/lilly-flower-scatter";
@@ -23,6 +25,7 @@ interface SavedConversation {
 }
 
 export default function ChatPage() {
+  const router = useRouter();
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "system",
@@ -40,9 +43,11 @@ export default function ChatPage() {
   const [isRecording, setIsRecording] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [voiceError, setVoiceError] = useState("");
-  const [conversations, setConversations] = useState<SavedConversation[]>([]);
+  const [conversationCount, setConversationCount] = useState(0);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [hasCheckedSession, setHasCheckedSession] = useState(false);
+  const [historyPrompt, setHistoryPrompt] = useState(false);
   const [isVoiceMode, setIsVoiceMode] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
@@ -84,23 +89,43 @@ export default function ChatPage() {
   }, [messages]);
 
   useEffect(() => {
-    fetch("/api/session").then(async (response) => {
-      if (response.ok) {
+    async function initializeChat() {
+      try {
+        const sessionResponse = await fetch("/api/session", { cache: "no-store" });
+        if (!sessionResponse.ok) {
+          const stored = window.localStorage.getItem(CHAT_SESSION_STORAGE_KEY);
+          if (stored) {
+            try {
+              const previous = JSON.parse(stored) as Message[];
+              if (Array.isArray(previous) && previous.some((item) => item.role === "user")) setMessages(previous);
+            } catch { window.localStorage.removeItem(CHAT_SESSION_STORAGE_KEY); }
+          }
+          return;
+        }
+
         setIsAuthenticated(true);
-        const result = await fetch("/api/conversations");
+        const result = await fetch("/api/conversations", { cache: "no-store" });
         if (!result.ok) return;
         const data = await result.json();
-        setConversations(data.conversations || []);
-      } else {
-        const stored = window.localStorage.getItem(CHAT_SESSION_STORAGE_KEY);
-        if (stored) {
-          try {
-            const previous = JSON.parse(stored) as Message[];
-            if (Array.isArray(previous) && previous.some((item) => item.role === "user")) setMessages(previous);
-          } catch { window.localStorage.removeItem(CHAT_SESSION_STORAGE_KEY); }
+        const savedConversations = (data.conversations || []) as SavedConversation[];
+        setConversationCount(data.total ?? savedConversations.length);
+
+        const searchParams = new URLSearchParams(window.location.search);
+        if (searchParams.get("new") === "1") {
+          startNewConversation();
+        } else {
+          const requestedId = searchParams.get("conversation");
+          const requestedConversation = savedConversations.find((item) => item._id === requestedId);
+          if (requestedConversation) openConversation(requestedConversation);
         }
+      } catch {
+        // Keep the guest chat available when session or history checks fail.
+      } finally {
+        setHasCheckedSession(true);
       }
-    }).catch(() => undefined);
+    }
+
+    void initializeChat();
   }, []);
 
   function startNewConversation() {
@@ -120,18 +145,6 @@ export default function ChatPage() {
       ...conversation.messages,
     ]);
     setContextStatus("");
-  }
-
-  async function deleteConversation(id: string) {
-    const conversation = conversations.find((item) => item._id === id);
-    if (conversation && !window.confirm(`Delete “${conversation.title}”?`)) return;
-    const response = await fetch("/api/conversations", {
-      method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }),
-    });
-    if (response.ok) {
-      setConversations((current) => current.filter((conversation) => conversation._id !== id));
-      if (activeConversationId === id) startNewConversation();
-    }
   }
 
   async function handleSendMessage(messageText?: string) {
@@ -183,7 +196,7 @@ export default function ChatPage() {
             setActiveConversationId(event.conversationId);
             setIsAuthenticated(true);
             fetch("/api/conversations").then((res) => res.ok ? res.json() : null).then((result) => {
-              if (result) setConversations(result.conversations || []);
+              if (result) setConversationCount(result.total ?? result.conversations?.length ?? 0);
             }).catch(() => undefined);
           }
           if (event.usedJournalContext || event.usedMoodContext) {
@@ -411,9 +424,28 @@ export default function ChatPage() {
       <LillyFlowerScatter />
 
       <div className="fixed inset-x-0 top-[4.75rem] z-40 px-4 sm:px-6">
-        <div className="glass-surface mx-auto flex max-w-4xl flex-wrap items-center justify-center gap-3 rounded-3xl p-3 sm:justify-between sm:p-4">
+        <div className="glass-surface mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-3 rounded-3xl p-3 sm:justify-between sm:p-4">
           <div className="flex w-full flex-wrap items-center justify-center gap-3 text-center">
-            <span className="rounded-full bg-emerald-50 px-4 py-2 text-sm font-semibold text-slate-900">Chat with Lilly</span>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={!hasCheckedSession}
+              onClick={() => {
+                if (isAuthenticated) router.push("/chat/history");
+                else setHistoryPrompt((current) => !current);
+              }}
+              className="whitespace-nowrap rounded-full"
+            >
+              <MessageCircle className="size-4" aria-hidden="true" />
+              Chat History
+              <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-pink-600 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white">{conversationCount > 99 ? "99+" : conversationCount}</span>
+            </Button>
+            {historyPrompt && !isAuthenticated && (
+              <span className="inline-flex items-center gap-1 rounded-xl border border-pink-200 bg-pink-50 px-3 py-2 text-xs text-slate-700">
+                Sign in to save and revisit chats. <Link href="/login" className="font-semibold text-pink-800 underline underline-offset-2">Sign in</Link>
+              </span>
+            )}
             <Button type="button" size="sm" variant="secondary" onClick={toggleVoiceMode} className="whitespace-nowrap">
               <Mic className="size-4" aria-hidden="true" />
               {isVoiceMode ? "Text chat" : "Voice chat"}
@@ -421,7 +453,7 @@ export default function ChatPage() {
             {voiceError && !isVoiceMode ? (
               <span role="alert" className="max-w-full rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">{voiceError}</span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 text-sm text-slate-700"><LockKeyhole className="size-3.5 text-pink-700" />Your conversation stays private.</span>
+              <span className="inline-flex items-center gap-1.5 text-sm text-slate-700 md:basis-full md:justify-center"><LockKeyhole className="size-3.5 text-pink-700" />Your conversation stays private.</span>
             )}
             {contextStatus && <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs text-emerald-800">{contextStatus}</span>}
           </div>
@@ -457,25 +489,6 @@ export default function ChatPage() {
             </section>
           ) : (
             <>
-              {isAuthenticated && (
-                <div className="glass-surface mb-5 rounded-2xl p-3">
-                  <div className="mb-2 flex items-center justify-between">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-700">Chat history</p>
-                    <Button type="button" size="sm" variant="secondary" onClick={startNewConversation}><Plus className="mr-1 size-4" /> New chat</Button>
-                  </div>
-                  {conversations.length === 0 ? <p className="px-2 py-1 text-xs text-slate-600">Your conversations will appear here.</p> : (
-                    <div className="flex gap-2 overflow-x-auto pb-1">
-                      {conversations.map((conversation) => (
-                        <div key={conversation._id} className={`flex shrink-0 items-center rounded-xl border ${activeConversationId === conversation._id ? "border-pink-300/50 bg-pink-400/10" : "border-emerald-900/10 bg-emerald-50/60"}`}>
-                          <button type="button" onClick={() => openConversation(conversation)} className="max-w-48 truncate px-3 py-2 text-left text-xs text-slate-800" title={conversation.title}>{conversation.title}</button>
-                          <button type="button" onClick={() => void deleteConversation(conversation._id)} className="px-2 text-slate-600 hover:text-rose-700" aria-label={`Delete ${conversation.title}`}><Trash2 className="size-3.5" /></button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-              {!isAuthenticated && <p className="mx-auto mb-5 max-w-2xl rounded-2xl border border-emerald-900/10 bg-emerald-50 px-4 py-3 text-center text-xs text-slate-700">Guest chats stay in this browser. <a href="/login" className="font-medium text-pink-700 underline underline-offset-2">Sign in</a> to save and revisit your chat history.</p>}
               <section className="space-y-5">
                 {messages.map((msg, index) => {
                   if (msg.role === "system" || (msg.role === "assistant" && !msg.content.trim())) return null;
@@ -502,19 +515,15 @@ export default function ChatPage() {
       </div>
 
       {isVoiceMode && <div className="fixed bottom-0 left-0 right-0 z-20 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-5 sm:px-6">
-        <div className="glass-surface-strong mx-auto flex max-w-4xl justify-center rounded-[1.75rem] border border-emerald-900/10 p-2.5 shadow-lg shadow-emerald-950/5">
+        <div className="glass-surface-strong mx-auto flex max-w-5xl justify-center rounded-[1.75rem] border border-emerald-900/10 p-2.5 shadow-lg shadow-emerald-950/5">
           <Button type="button" variant="secondary" onClick={toggleVoiceMode} className="min-h-12 rounded-2xl px-6">
             Back to text chat
           </Button>
         </div>
       </div>}
       {!isVoiceMode && <div className="fixed bottom-0 left-0 right-0 z-20 px-0 pb-[env(safe-area-inset-bottom)] pt-2 sm:px-6 sm:pb-4 sm:pt-5">
-        <div className="glass-surface-strong mx-auto flex max-w-4xl items-end gap-2 rounded-t-[1.75rem] rounded-b-none border border-emerald-900/10 p-2.5 shadow-lg shadow-emerald-950/5 sm:gap-3 sm:rounded-[1.75rem]">
-        {isVoiceMode ? (
-          <div className="flex min-h-[52px] flex-1 items-center rounded-2xl px-4 text-sm text-slate-700">
-            {isRecording ? "Voice chat is active" : "Ready when you are"}
-          </div>
-        ) : isRecording ? (
+        <div className="glass-surface-strong mx-auto flex max-w-5xl items-end gap-2 rounded-t-[1.75rem] rounded-b-none border border-emerald-900/10 p-2.5 shadow-lg shadow-emerald-950/5 sm:gap-3 sm:rounded-[1.75rem]">
+        {isRecording ? (
           <div className="flex min-h-[52px] flex-1 items-center gap-3 rounded-2xl border border-pink-200 bg-pink-50 px-4 py-3" role="status" aria-label="Recording voice message">
             <span className="relative flex size-2.5 shrink-0">
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-pink-300 opacity-60" />
@@ -552,7 +561,7 @@ export default function ChatPage() {
         >
           {isTranscribing ? <LoaderCircle className="size-5 animate-spin" /> : isRecording ? <Square className="size-4" fill="currentColor" /> : <Mic className="size-5" />}
         </Button>
-        {!isVoiceMode && <Button
+        <Button
           onClick={() => void handleSendMessage()}
           disabled={!input.trim() || isThinking}
           aria-label="Send message"
@@ -561,10 +570,10 @@ export default function ChatPage() {
         >
           <Send className="size-4" aria-hidden="true" />
           <span className="hidden sm:inline">Send</span>
-        </Button>}
+        </Button>
         </div>
         {isTranscribing && (
-          <p className="mx-auto mt-2 max-w-4xl px-3 text-xs text-pink-800" role="status">
+          <p className="mx-auto mt-2 max-w-5xl px-3 text-xs text-pink-800" role="status">
             Lilly is listening…
           </p>
         )}

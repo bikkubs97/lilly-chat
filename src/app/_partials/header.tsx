@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { HeartHandshake, Menu, UserIcon, X } from "lucide-react";
+import { HeartHandshake, Menu, Moon, Sun, UserIcon, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ export default function Header() {
     const pathname = usePathname();
     const [menuOpen, setMenuOpen] = useState(false);
     const [nickname, setNickname] = useState<string | null>(null);
+    const [isDarkMode, setIsDarkMode] = useState(false);
 
     function isActive(href: string) {
         if (href === "/") {
@@ -26,48 +27,52 @@ export default function Header() {
     function desktopLinkClass(href: string) {
         return `rounded-full px-3 py-2 transition-[background-color,color,box-shadow] duration-200 ${
             isActive(href)
-                ? "bg-fuchsia-400/15 text-white ring-1 ring-fuchsia-300/40"
-                : "text-slate-200 hover:bg-white/5 hover:text-white"
+                ? "bg-pink-50 text-pink-800 ring-1 ring-pink-200"
+                : "text-slate-800 hover:bg-emerald-50 hover:text-slate-900"
         }`;
     }
 
     function desktopActionClass(href: string) {
-        return `inline-flex h-10 items-center justify-center rounded-full px-5 text-sm font-semibold text-white shadow-md shadow-purple-500/20 transition-[transform,background-color,box-shadow] duration-200 active:scale-[0.97] ${
-            isActive(href) ? "bg-fuchsia-500" : "bg-purple-600 hover:-translate-y-0.5 hover:bg-fuchsia-500 hover:shadow-lg hover:shadow-fuchsia-500/20"
+        return `inline-flex h-10 items-center justify-center rounded-full px-5 text-sm font-semibold text-emerald-900 shadow-sm transition-[transform,background-color,box-shadow] duration-200 active:scale-[0.97] ${
+            isActive(href) ? "bg-pink-50 ring-1 ring-pink-200" : "bg-emerald-100 hover:-translate-y-0.5 hover:bg-pink-50"
         }`;
     }
 
     function mobileLinkClass(href: string, variant: "quiet" | "action" = "quiet") {
         if (isActive(href)) {
-            return "block rounded-xl border border-fuchsia-300/50 bg-fuchsia-400/20 px-5 py-3 text-center font-semibold text-white transition-colors duration-200";
+            return "block rounded-xl border border-pink-200 bg-pink-50 px-5 py-3 text-center font-semibold text-pink-800 transition-colors duration-200";
         }
 
         if (variant === "action") {
-            return "block rounded-xl border border-purple-400/50 bg-purple-600 px-5 py-3 text-center font-semibold text-white shadow-md shadow-purple-500/20 transition-colors duration-200 hover:bg-fuchsia-500";
+            return "block rounded-xl border border-emerald-300 bg-emerald-100 px-5 py-3 text-center font-semibold text-emerald-900 transition-colors duration-200 hover:bg-pink-50";
         }
 
-        return "block rounded-xl border border-white/10 bg-slate-900/90 px-5 py-3 text-center font-semibold text-white transition-colors duration-200 hover:border-fuchsia-300/40 hover:bg-slate-800";
+        return "block rounded-xl border border-emerald-200 bg-white px-5 py-3 text-center font-semibold text-slate-800 transition-colors duration-200 hover:border-pink-200 hover:bg-pink-50";
     }
 
     function toggleMenu() {
         setMenuOpen((prev) => !prev);
     }
 
-    // Check JWT on mount
     useEffect(() => {
-        const token = localStorage.getItem("token");
-        if (token) {
-            try {
-                const payload = JSON.parse(atob(token.split(".")[1]));
-                setNickname(payload.nickname);
-            } catch (err) {
-                console.error("Invalid token", err);
-                localStorage.removeItem("token");
-            }
-        }
+        localStorage.removeItem("token");
+        const savedTheme = localStorage.getItem("lilly.theme");
+        const darkMode = savedTheme ? savedTheme === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.classList.toggle("dark", darkMode);
+        setIsDarkMode(darkMode);
+        fetch("/api/session").then((response) => response.ok ? response.json() : null)
+            .then((session) => setNickname(session?.nickname || null))
+            .catch(() => setNickname(null));
     }, []);
 
-    async function saveMoodBeforeLogout(token: string) {
+    function toggleTheme() {
+        const nextDarkMode = !isDarkMode;
+        setIsDarkMode(nextDarkMode);
+        document.documentElement.classList.toggle("dark", nextDarkMode);
+        localStorage.setItem("lilly.theme", nextDarkMode ? "dark" : "light");
+    }
+
+    async function saveMoodBeforeLogout() {
         const storedMessages = localStorage.getItem(CHAT_SESSION_STORAGE_KEY);
         if (!storedMessages) return;
 
@@ -82,10 +87,7 @@ export default function Header() {
 
             const response = await fetch("/api/moodboard", {
                 method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`,
-                },
+                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ messages }),
             });
 
@@ -98,28 +100,27 @@ export default function Header() {
     }
 
     async function handleLogout() {
-        const token = localStorage.getItem("token");
-        if (token) {
-            await saveMoodBeforeLogout(token);
+        if (nickname) {
+            await saveMoodBeforeLogout();
         }
 
-        localStorage.removeItem("token");
+        await fetch("/api/session", { method: "DELETE" });
         setNickname(null);
         router.push("/login");
     }
 
     return (
-        <header className="fixed top-0 left-0 right-0 z-50 w-full border-b border-white/[0.06] bg-slate-950/55 backdrop-blur-2xl shadow-sm shadow-black/10 backdrop-saturate-150">
+        <header className="fixed top-0 left-0 right-0 z-50 w-full border-b border-emerald-900/10 bg-white/90 backdrop-blur-xl shadow-sm shadow-emerald-950/5">
             <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
                 {/* Logo */}
                 <Link href={'/'}>
                     <div className="flex items-center gap-2">
-                        <HeartHandshake className="w-6 h-6 text-fuchsia-400" />
-                        <h1 className="text-xl font-bold tracking-[-0.03em] text-white">Lilly.live</h1>
+                        <HeartHandshake className="w-6 h-6 text-pink-700" />
+                        <h1 className="text-xl font-bold tracking-[-0.03em] text-slate-900">Lilly.online</h1>
                     </div>
                 </Link>
                 {/* Desktop Nav */}
-                <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-200">
+                <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-800">
                     <Link href="/" className={desktopLinkClass("/")}>
                         Home
                     </Link>
@@ -138,9 +139,13 @@ export default function Header() {
                         </Link>
                     )}
 
+                    <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"} title={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}>
+                        {isDarkMode ? <Sun className="size-5" /> : <Moon className="size-5" />}
+                    </Button>
+
                     {nickname ? (
                         <>
-                            <div className="flex items-center gap-2 text-white font-medium">
+                            <div className="flex items-center gap-2 text-slate-900 font-medium">
                                 <UserIcon />
                                 <p>{nickname}</p>
                             </div>
@@ -161,7 +166,10 @@ export default function Header() {
                 </nav>
 
                 {/* Mobile Menu Button */}
-                <div className="md:hidden">
+                <div className="flex items-center gap-2 md:hidden">
+                    <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}>
+                        {isDarkMode ? <Sun className="size-5" /> : <Moon className="size-5" />}
+                    </Button>
                     <Button variant="ghost" size="icon" onClick={toggleMenu} aria-label="Toggle menu">
                         {menuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
                     </Button>
@@ -209,7 +217,7 @@ export default function Header() {
 
         {nickname ? (
             <>
-                <div className="rounded-xl border border-white/10 bg-slate-900/90 px-4 py-3 text-center text-sm font-medium text-white">
+                <div className="rounded-xl border border-emerald-900/10 bg-emerald-50/90 px-4 py-3 text-center text-sm font-medium text-slate-900">
                     Hi {nickname}
                 </div>
                 <Button

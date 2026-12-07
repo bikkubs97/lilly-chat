@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import OpenAI from "openai";
 import connectToDatabase from "@/lib/mongodb";
 import User from "@/models/user";
-import { getTokenFromRequest, verifyToken } from "@/lib/auth";
+import { getTokenFromRequest, hasSafeRequestOrigin, verifyToken } from "@/lib/auth";
 
 type MoodAnalysis = {
   mood: string;
@@ -63,6 +63,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  if (!hasSafeRequestOrigin(req)) return NextResponse.json({ error: "Invalid request origin" }, { status: 403 });
   try {
     const token = getTokenFromRequest(req);
     const decoded = verifyToken(token);
@@ -115,7 +116,7 @@ Return valid JSON only in this format: {"mood":"...","emotion":"...","note":"...
 
 Rules:
 - "mood" should be a short broad label such as happy, sad, anxious, angry, stressed, overwhelmed, lonely, hopeful, calm, neutral, or crisis.
-- "emotion" should be the most specific feeling you can infer from the user's words.
+- "emotion" should be a concise, specific feeling label that would make sense on a calendar (for example: socially drained, hopeful about a change, tense before a deadline, or relieved after a difficult conversation). Use only what the user actually expressed; do not invent a cause.
 - If the user expresses mixed feelings, choose the strongest current feeling and mention the mix in "note".
 - If the user's feeling is unclear, use mood "neutral" and emotion "unclear".
 - The note must describe the user's expressed feeling, not Lilly's response.

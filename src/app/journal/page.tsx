@@ -26,18 +26,8 @@ export default function JournalPage() {
   const [nickname, setNickname] = useState("Your");
 
   async function fetchEntries() {
-    const token = window.localStorage.getItem("token");
-    if (!token) {
-      setMessage("Please log in to access your journal.");
-      return;
-    }
-
     try {
-      const res = await fetch("/api/journal", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const res = await fetch("/api/journal");
 
       if (!res.ok) {
         setMessage("Unable to load journal entries.");
@@ -61,21 +51,12 @@ export default function JournalPage() {
       return;
     }
 
-    const token = window.localStorage.getItem("token");
-    if (!token) {
-      setMessage("Please log in to save a journal entry.");
-      return;
-    }
-
     setIsSaving(true);
 
     try {
       const res = await fetch("/api/journal", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title, content }),
       });
 
@@ -99,45 +80,38 @@ export default function JournalPage() {
   }
 
   useEffect(() => {
-    const token = window.localStorage.getItem("token");
-    const auth = Boolean(token);
-    setIsAuthenticated(auth);
-
-    if (token) {
-      try {
-        const payload = JSON.parse(atob(token.split(".")[1])) as { nickname?: string };
-        setNickname(payload.nickname || "Your");
-      } catch (error) {
-        console.error("Invalid token", error);
-      }
-
-      fetchEntries();
-    }
+    fetch("/api/session").then(async (response) => {
+      if (!response.ok) { setIsAuthenticated(false); return; }
+      const session = await response.json();
+      setNickname(session.nickname || "Your");
+      setIsAuthenticated(true);
+      await fetchEntries();
+    }).catch(() => setIsAuthenticated(false));
   }, []);
 
   const journalsHeading = nickname === "Your" ? "Your Journals" : `${nickname}${nickname.endsWith("s") ? "'" : "'s"} Journals`;
 
   return (
-    <div className="app-background flex min-h-screen flex-col text-white">
+    <div className="app-background flex min-h-screen flex-col text-slate-900">
       <Header />
       <main className="mx-auto flex-1 w-full max-w-7xl px-6 pb-14 pt-24">
         <div className="flex items-center justify-between gap-4 mb-8">
       <div>
   <h1 className="text-3xl font-bold">Journal</h1>
-  <p className="text-sm text-slate-400">Capture your thoughts and feelings anytime.</p>
+  <p className="text-sm text-slate-600">Capture your thoughts and feelings anytime.</p>
   <Button asChild size="sm" className="mt-3">
     <Link href="/chat">Back to Chat</Link>
   </Button>
   </div>
 </div>
         {message && (
-          <div className="mb-6 rounded-2xl bg-white/5 p-4 text-sm text-slate-100">{message}</div>
+          <div className="mb-6 rounded-2xl bg-emerald-50 p-4 text-sm text-slate-800">{message}</div>
         )}
 
         {isAuthenticated === false ? (
           <ScrollReveal className="glass-surface-strong rounded-3xl p-10 text-center">
-            <h2 className="text-3xl font-semibold text-white mb-4">Login required</h2>
-            <p className="mx-auto max-w-xl text-sm text-slate-300 mb-8">
+            <h2 className="text-3xl font-semibold text-slate-900 mb-4">Login required</h2>
+            <p className="mx-auto max-w-xl text-sm text-slate-700 mb-8">
               You should be logged in to write journals and use the mood tracker.
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-4">
@@ -154,21 +128,21 @@ export default function JournalPage() {
             <ScrollReveal className="mt-8 mb-10">
               <form onSubmit={handleSubmit} className="glass-surface-strong rounded-3xl p-6">
                 <div className="mb-4">
-                  <label className="block text-sm font-medium text-slate-200 mb-2">Title</label>
+                  <label className="block text-sm font-medium text-slate-800 mb-2">Title</label>
                   <input
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    className="w-full rounded-2xl border border-purple-700 bg-slate-900 px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-fuchsia-400"
+                    className="w-full rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-400"
                     placeholder="Write a title for this entry"
                   />
                 </div>
                 <div className="mb-4">
-                  <label className="block text-sm font-medium text-slate-200 mb-2">Entry</label>
+                  <label className="block text-sm font-medium text-slate-800 mb-2">Entry</label>
                   <textarea
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
                     rows={10}
-                    className="w-full rounded-2xl border border-purple-700 bg-slate-900 px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-fuchsia-400"
+                    className="w-full rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-400"
                     placeholder="Write about how you feel today..."
                   />
                 </div>
@@ -179,9 +153,9 @@ export default function JournalPage() {
             </ScrollReveal>
 
             <section className="space-y-4">
-              <h2 className="text-2xl font-semibold text-white">{journalsHeading}</h2>
+              <h2 className="text-2xl font-semibold text-slate-900">{journalsHeading}</h2>
               {entries.length === 0 ? (
-                <ScrollReveal className="glass-surface rounded-3xl p-8 text-slate-300">
+                <ScrollReveal className="glass-surface rounded-3xl p-8 text-slate-700">
                   No journal entries yet. Use the form above to add your first note.
                 </ScrollReveal>
               ) : (
@@ -189,17 +163,17 @@ export default function JournalPage() {
                   <ScrollReveal key={entry._id ?? entry.title} delay={Math.min(index, 4) * 0.05}>
                     <Link
                       href={`/journal/${entry._id}`}
-                      className="glass-surface block rounded-3xl p-6 focus:outline-none focus:ring-2 focus:ring-fuchsia-400"
+                      className="glass-surface block rounded-3xl p-6 focus:outline-none focus:ring-2 focus:ring-emerald-400"
                     >
                       <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-                        <h2 className="min-w-0 break-words text-xl font-semibold text-white">{entry.title}</h2>
-                        <span className="shrink-0 text-sm text-slate-400">{new Date(entry.createdAt).toLocaleDateString()}</span>
+                        <h2 className="min-w-0 break-words text-xl font-semibold text-slate-900">{entry.title}</h2>
+                        <span className="shrink-0 text-sm text-slate-600">{new Date(entry.createdAt).toLocaleDateString()}</span>
                       </div>
-                      <p className="break-words text-slate-200">
+                      <p className="break-words text-slate-800">
                         {entry.content.slice(0, JOURNAL_PREVIEW_LENGTH)}
                         {entry.content.length > JOURNAL_PREVIEW_LENGTH ? "…" : ""}
                       </p>
-                      <span className="mt-4 inline-block text-sm font-medium text-fuchsia-300">Read full entry →</span>
+                      <span className="mt-4 inline-block text-sm font-medium text-pink-700">Read full entry →</span>
                     </Link>
                   </ScrollReveal>
                 ))

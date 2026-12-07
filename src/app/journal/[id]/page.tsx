@@ -21,16 +21,8 @@ export default function JournalEntryPage() {
 
   useEffect(() => {
     async function fetchEntry() {
-      const token = window.localStorage.getItem("token");
-      if (!token) {
-        setMessage("Please log in to view this journal entry.");
-        return;
-      }
-
       try {
-        const res = await fetch(`/api/journal/${id}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const res = await fetch(`/api/journal/${id}`);
         const data = await res.json();
 
         if (!res.ok) {
@@ -50,7 +42,7 @@ export default function JournalEntryPage() {
   }, [id]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-gradient-to-br from-slate-950 via-violet-950 to-slate-950 text-white">
+    <div className="flex min-h-screen flex-col bg-gradient-to-br from-white via-emerald-50 to-white text-slate-900">
       <Header />
       <main className="mx-auto flex-1 w-full max-w-6xl px-6 pb-14 pt-24">
         <Button asChild variant="secondary" size="sm">
@@ -58,12 +50,12 @@ export default function JournalEntryPage() {
         </Button>
 
         {message ? (
-          <div className="mt-8 rounded-3xl border border-white/10 bg-slate-950/80 p-8 text-slate-300">{message}</div>
+          <div className="mt-8 rounded-3xl border border-emerald-200 bg-white p-8 text-slate-700">{message}</div>
         ) : entry ? (
-          <article className="mt-8 rounded-3xl border border-purple-700/30 bg-slate-950/80 p-6 shadow-lg shadow-black/20 sm:p-10">
-            <p className="text-sm text-slate-400">{new Date(entry.createdAt).toLocaleString()}</p>
-            <h1 className="mt-3 text-3xl font-bold text-white sm:text-4xl">{entry.title}</h1>
-            <div className="mt-8 whitespace-pre-line text-lg leading-8 text-slate-200">{entry.content}</div>
+          <article className="glass-surface-strong mt-8 rounded-3xl p-6 sm:p-10">
+            <p className="text-sm text-slate-600">{new Date(entry.createdAt).toLocaleString()}</p>
+            <h1 className="mt-3 text-3xl font-bold text-slate-900 sm:text-4xl">{entry.title}</h1>
+            <div className="mt-8 whitespace-pre-line text-lg leading-8 text-slate-800">{entry.content}</div>
           </article>
         ) : null}
       </main>

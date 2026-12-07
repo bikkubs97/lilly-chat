@@ -51,15 +51,15 @@ function VerifyEmailCard() {
   }, [email, token]);
 
   return (
-    <div className="w-full max-w-md rounded-3xl border border-purple-700 bg-slate-950/95 p-8 text-center shadow-2xl shadow-black/30">
-      <h1 className="text-3xl font-bold text-white">Verify email</h1>
+    <div className="w-full max-w-md rounded-3xl border border-emerald-200 bg-white p-8 text-center shadow-xl shadow-emerald-950/10">
+      <h1 className="text-3xl font-bold text-slate-900">Verify email</h1>
 
       {message && (
-        <p className="mt-5 text-sm font-medium text-green-400">{message}</p>
+        <p className="mt-5 text-sm font-medium text-green-700">{message}</p>
       )}
 
       {error && (
-        <p className="mt-5 text-sm font-medium text-red-400">{error}</p>
+        <p className="mt-5 text-sm font-medium text-red-700">{error}</p>
       )}
 
       <Button asChild className="mt-8 w-full" size="lg">
@@ -73,13 +73,13 @@ function VerifyEmailCard() {
 
 export default function VerifyEmailPage() {
   return (
-    <main className="flex min-h-screen flex-col bg-gradient-to-br from-slate-950 via-violet-950 to-slate-950 text-white">
+    <main className="flex min-h-screen flex-col bg-gradient-to-br from-white via-emerald-50 to-white text-slate-900">
       <Header />
 
       <section className="flex flex-1 items-center justify-center px-4 py-12">
         <Suspense
           fallback={
-            <div className="text-sm font-medium text-slate-200">
+            <div className="text-sm font-medium text-slate-800">
               Loading verification...
             </div>
           }

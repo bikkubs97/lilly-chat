@@ -30,12 +30,12 @@ function BubbleBackground({
   interactive = false,
   transition = { stiffness: 100, damping: 20 },
   colors = {
-    first: '18,113,255',
-    second: '221,74,255',
-    third: '0,220,255',
-    fourth: '200,50,50',
-    fifth: '180,180,50',
-    sixth: '140,100,255',
+    first: '115,166,126',
+    second: '221,157,179',
+    third: '166,204,171',
+    fourth: '214,153,174',
+    fifth: '207,226,204',
+    sixth: '133,180,139',
   },
   ...props
 }: BubbleBackgroundProps) {
@@ -71,7 +71,7 @@ function BubbleBackground({
       ref={containerRef}
       data-slot="bubble-background"
       className={cn(
-        'relative size-full overflow-hidden bg-gradient-to-br from-violet-900 to-blue-900',
+        'relative size-full overflow-hidden bg-gradient-to-br from-white to-emerald-50',
         className,
       )}
       {...props}

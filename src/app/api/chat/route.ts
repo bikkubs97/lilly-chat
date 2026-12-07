@@ -1,8 +1,11 @@
 // app/api/chat/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import OpenAI from "openai";
-import { getTokenFromRequest, verifyToken } from "@/lib/auth";
+import { getTokenFromRequest, hasSafeRequestOrigin, verifyToken } from "@/lib/auth";
 import { buildPersonalContextBlock, getPersonalContext } from "@/lib/personal-context";
+import mongoose from "mongoose";
+import connectToDatabase from "@/lib/mongodb";
+import Conversation from "@/models/conversation";
 
 const LILLY_SYSTEM_PROMPT = `You are Lilly, a warm and empathetic mental-wellness companion.
 
@@ -19,8 +22,9 @@ function cleanNickname(nickname?: string) {
 }
 
 export async function POST(req: NextRequest) {
+  if (!hasSafeRequestOrigin(req)) return NextResponse.json({ error: "Invalid request origin" }, { status: 403 });
   try {
-    const { messages } = await req.json();
+    const { messages, conversationId } = await req.json();
     const token = getTokenFromRequest(req);
     const decoded = token ? verifyToken(token) : null;
 
@@ -34,11 +38,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid messages" }, { status: 400 });
     }
 
+    const completeHistory = messages
+      .filter((message): message is { role: "user" | "assistant"; content: string } => (
+        (message?.role === "user" || message?.role === "assistant") && typeof message.content === "string"
+      ))
+      .slice(-100)
+      .map((message) => ({ ...message, content: message.content.slice(0, 12000) }));
+
     const conversationHistory = messages
       .filter((message): message is { role: "user" | "assistant"; content: string } => (
         (message?.role === "user" || message?.role === "assistant") && typeof message.content === "string"
       ))
-      .slice(-12);
+      .slice(-12)
+      .map((message) => ({ ...message, content: message.content.slice(0, 12000) }));
 
     const latestUserMessage = [...conversationHistory].reverse().find((message) => message.role === "user");
     if (!latestUserMessage?.content.trim()) {
@@ -58,20 +70,84 @@ export async function POST(req: NextRequest) {
       ? `${LILLY_SYSTEM_PROMPT}\n\n--- PRIVATE USER CONTEXT ---\n${contextBlocks}\n--- END PRIVATE USER CONTEXT ---`
       : LILLY_SYSTEM_PROMPT;
 
-    // Send messages to OpenAI Chat API
     const response = await client.chat.completions.create({
       model: "gpt-4.1-mini",
       messages: [{ role: "system", content: systemPrompt }, ...conversationHistory],
       temperature: 0.4, // Lower temperature to stick to persona
       max_tokens: 800,
+      stream: true,
     });
 
-    const reply = response.choices?.[0]?.message?.content || "Sorry, I couldn't get a response.";
+    const encoder = new TextEncoder();
+    const body = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        let reply = "";
+        let sentenceBuffer = "";
+        const send = (event: Record<string, unknown>) => controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
 
-    return NextResponse.json({
-      reply,
-      usedJournalContext: relevantJournals.length > 0,
-      usedMoodContext: recentMoods.length > 0,
+        try {
+          for await (const chunk of response) {
+            const token = chunk.choices[0]?.delta?.content || "";
+            if (!token) continue;
+            reply += token;
+            sentenceBuffer += token;
+
+            let boundary = sentenceBuffer.match(/\.\s+/);
+            while (boundary?.index !== undefined) {
+              const end = boundary.index + boundary[0].length;
+              const sentence = sentenceBuffer.slice(0, end);
+              if (sentence.trim()) send({ type: "sentence", text: sentence });
+              sentenceBuffer = sentenceBuffer.slice(end);
+              boundary = sentenceBuffer.match(/\.\s+/);
+            }
+          }
+
+          if (sentenceBuffer.trim()) send({ type: "sentence", text: sentenceBuffer });
+
+          let savedConversationId: string | null = null;
+          if (decoded) {
+            await connectToDatabase();
+            const savedMessages = [...completeHistory, { role: "assistant" as const, content: reply }];
+            if (typeof conversationId === "string" && mongoose.isValidObjectId(conversationId)) {
+              const updated = await Conversation.findOneAndUpdate(
+                { _id: conversationId, userId: decoded.userId },
+                { $set: { messages: savedMessages } },
+                { new: true }
+              );
+              if (updated) savedConversationId = updated._id.toString();
+            }
+            if (!savedConversationId) {
+              const firstUserMessage = completeHistory.find((message) => message.role === "user")?.content || "New conversation";
+              const conversation = await Conversation.create({
+                userId: decoded.userId,
+                title: firstUserMessage.trim().slice(0, 72) || "New conversation",
+                messages: savedMessages,
+              });
+              savedConversationId = conversation._id.toString();
+            }
+          }
+
+          send({
+            type: "done",
+            conversationId: savedConversationId,
+            usedJournalContext: relevantJournals.length > 0,
+            usedMoodContext: recentMoods.length > 0,
+          });
+          controller.close();
+        } catch (error) {
+          console.error("Chat stream error:", error);
+          send({ type: "error", message: "Something went wrong. Please try again." });
+          controller.close();
+        }
+      },
+    });
+
+    return new Response(body, {
+      headers: {
+        "Content-Type": "application/x-ndjson; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+        "X-Content-Type-Options": "nosniff",
+      },
     });
   } catch (error) {
     console.error("Chat API error:", error);

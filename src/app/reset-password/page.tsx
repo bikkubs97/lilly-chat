@@ -66,17 +66,17 @@ function ResetPasswordForm() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="w-full max-w-md bg-slate-950/95 border border-purple-700 rounded-3xl shadow-2xl shadow-black/30 p-8 space-y-6"
+      className="w-full max-w-md space-y-6 rounded-3xl border border-emerald-200 bg-white p-8 shadow-xl shadow-emerald-950/10"
     >
-      <h1 className="text-3xl font-bold text-center text-white">
+      <h1 className="text-3xl font-bold text-center text-slate-900">
         Choose a new password
       </h1>
 
       {error && (
-        <p className="text-red-500 text-sm text-center font-medium">{error}</p>
+        <p className="text-red-700 text-sm text-center font-medium">{error}</p>
       )}
       {success && (
-        <p className="text-green-500 text-sm text-center font-medium">
+        <p className="text-green-700 text-sm text-center font-medium">
           {success}
         </p>
       )}
@@ -84,7 +84,7 @@ function ResetPasswordForm() {
       <input
         type="password"
         placeholder="New password"
-        className="w-full p-3 border border-purple-700 rounded-md text-sm bg-slate-900 text-white focus:outline-none focus:ring-2 focus:ring-fuchsia-400"
+        className="w-full rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-400"
         value={password}
         onChange={(event) => setPassword(event.target.value)}
         required
@@ -93,7 +93,7 @@ function ResetPasswordForm() {
       <input
         type="password"
         placeholder="Confirm new password"
-        className="w-full p-3 border border-purple-700 rounded-md text-sm bg-slate-900 text-white focus:outline-none focus:ring-2 focus:ring-fuchsia-400"
+        className="w-full rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-400"
         value={confirmPassword}
         onChange={(event) => setConfirmPassword(event.target.value)}
         required
@@ -108,11 +108,11 @@ function ResetPasswordForm() {
         {isSubmitting ? "Saving..." : "Reset password"}
       </Button>
 
-      <p className="text-center text-sm text-gray-400">
+      <p className="text-center text-sm text-slate-600">
         Need a fresh link?{" "}
         <Link
           href="/forgot-password"
-          className="font-medium text-fuchsia-200 transition-colors hover:text-fuchsia-300"
+          className="font-medium text-pink-700 transition-colors hover:text-pink-700"
         >
           Start again
         </Link>
@@ -123,13 +123,13 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <main className="min-h-screen bg-gradient-to-br from-slate-950 via-violet-950 to-slate-950 text-white flex flex-col">
+    <main className="min-h-screen bg-gradient-to-br from-white via-emerald-50 to-white text-slate-900 flex flex-col">
       <Header />
 
       <section className="flex-1 flex items-center justify-center px-4 py-12">
         <Suspense
           fallback={
-            <div className="text-sm font-medium text-slate-200">
+            <div className="text-sm font-medium text-slate-800">
               Loading reset form...
             </div>
           }

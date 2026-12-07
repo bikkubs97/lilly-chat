@@ -16,15 +16,15 @@ interface MoodEntry {
 }
 
 const moodColors = [
-  { keywords: ["suicidal", "extreme", "crisis", "hopeless", "danger"], className: "bg-red-500/10 border-red-500 text-red-200" },
-  { keywords: ["anxious", "anxiety", "panic", "worried", "nervous", "fear"], className: "bg-amber-500/10 border-amber-500 text-amber-200" },
-  { keywords: ["stressed", "stress", "overwhelmed", "burnout", "exhausted", "tired"], className: "bg-orange-500/10 border-orange-500 text-orange-200" },
-  { keywords: ["angry", "anger", "frustrated", "irritated", "resentful"], className: "bg-rose-500/10 border-rose-500 text-rose-200" },
-  { keywords: ["lonely", "alone", "isolated", "empty"], className: "bg-indigo-500/10 border-indigo-500 text-indigo-200" },
-  { keywords: ["depression", "depressed", "depressing", "sadness"], className: "bg-blue-500/10 border-blue-500 text-blue-200" },
-  { keywords: ["sad", "blue", "gloomy"], className: "bg-blue-500/10 border-blue-500 text-blue-200" },
-  { keywords: ["happy", "joy", "good", "cheerful", "content", "hopeful", "grateful"], className: "bg-emerald-500/10 border-emerald-500 text-emerald-200" },
-  { keywords: ["calm", "neutral", "relaxed", "okay"], className: "bg-slate-500/10 border-slate-500 text-slate-200" },
+  { keywords: ["suicidal", "extreme", "crisis", "hopeless", "danger"], className: "bg-red-50 border-red-300 text-red-800" },
+  { keywords: ["anxious", "anxiety", "panic", "worried", "nervous", "fear"], className: "bg-amber-50 border-amber-300 text-amber-800" },
+  { keywords: ["stressed", "stress", "overwhelmed", "burnout", "exhausted", "tired"], className: "bg-orange-50 border-orange-300 text-orange-800" },
+  { keywords: ["angry", "anger", "frustrated", "irritated", "resentful"], className: "bg-rose-50 border-rose-300 text-rose-800" },
+  { keywords: ["lonely", "alone", "isolated", "empty"], className: "bg-indigo-50 border-indigo-200 text-indigo-800" },
+  { keywords: ["depression", "depressed", "depressing", "sadness"], className: "bg-blue-50 border-blue-200 text-blue-800" },
+  { keywords: ["sad", "blue", "gloomy"], className: "bg-blue-50 border-blue-200 text-blue-800" },
+  { keywords: ["happy", "joy", "good", "cheerful", "content", "hopeful", "grateful"], className: "bg-emerald-50 border-emerald-300 text-emerald-800" },
+  { keywords: ["calm", "neutral", "relaxed", "okay"], className: "bg-slate-100 border-slate-300 text-slate-800" },
 ];
 
 function getMoodClass(mood: string) {
@@ -32,7 +32,7 @@ function getMoodClass(mood: string) {
   const match = moodColors.find((group) =>
     group.keywords.some((keyword) => normalized.includes(keyword))
   );
-  return match?.className || "bg-violet-500/10 border-violet-500 text-violet-200";
+  return match?.className || "bg-pink-50 border-pink-200 text-pink-800";
 }
 
 function getMoodBadgeText(mood: string) {
@@ -62,6 +62,14 @@ function getMoodBadgeText(mood: string) {
     return "Stable";
   }
   return "Balanced";
+}
+
+function getSpecificMoodLabel(entry: MoodEntry) {
+  const emotion = entry.emotion?.trim();
+  if (emotion && emotion.toLowerCase() !== "unclear" && emotion.toLowerCase() !== "neutral") {
+    return emotion.charAt(0).toUpperCase() + emotion.slice(1);
+  }
+  return getMoodBadgeText(entry.mood);
 }
 
 function getLocalDateKey(date: string | Date) {
@@ -113,18 +121,8 @@ export default function MoodboardPage() {
   const [displayedMonth, setDisplayedMonth] = useState(() => new Date());
 
   async function fetchMoodboard() {
-    const token = window.localStorage.getItem("token");
-    if (!token) {
-      setMessage("Please log in to view your moodboard.");
-      return;
-    }
-
     try {
-      const res = await fetch("/api/moodboard", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const res = await fetch("/api/moodboard");
 
       if (!res.ok) {
         const data = await res.json();
@@ -145,20 +143,13 @@ export default function MoodboardPage() {
   }
 
   useEffect(() => {
-    const token = window.localStorage.getItem("token");
-    const auth = Boolean(token);
-    setIsAuthenticated(auth);
-
-    if (token) {
-      try {
-        const payload = JSON.parse(atob(token.split(".")[1]));
-        setNickname(payload.nickname || "You");
-      } catch (err) {
-        console.error("Invalid token", err);
-      }
-
-      fetchMoodboard();
-    }
+    fetch("/api/session").then(async (response) => {
+      if (!response.ok) { setIsAuthenticated(false); return; }
+      const session = await response.json();
+      setNickname(session.nickname || "You");
+      setIsAuthenticated(true);
+      await fetchMoodboard();
+    }).catch(() => setIsAuthenticated(false));
   }, []);
 
   const monthDays = getMonthDays(displayedMonth.getFullYear(), displayedMonth.getMonth());
@@ -169,14 +160,14 @@ export default function MoodboardPage() {
   }
 
   return (
-    <div className="app-background flex min-h-screen flex-col text-white">
+    <div className="app-background flex min-h-screen flex-col text-slate-900">
       <Header />
 
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 py-24 sm:px-8">
         <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
             <h1 className="text-4xl font-bold tracking-tight">{nickname}&apos;s Moodboard</h1>
-            <p className="mt-2 max-w-2xl text-sm text-slate-400">
+            <p className="mt-2 max-w-2xl text-sm text-slate-600">
               Visualize your mood trends and session notes over time. Colored moods highlight the emotional tone at a glance.
             </p>
           </div>
@@ -186,13 +177,13 @@ export default function MoodboardPage() {
         </div>
 
         {message && (
-          <div className="mb-6 rounded-3xl bg-white/5 p-4 text-sm text-slate-100">{message}</div>
+          <div className="mb-6 rounded-3xl bg-emerald-50 p-4 text-sm text-slate-800">{message}</div>
         )}
 
         {isAuthenticated === false ? (
           <ScrollReveal className="glass-surface-strong mb-10 rounded-4xl p-10 text-center">
-            <h2 className="text-3xl font-semibold text-white mb-4">Login required</h2>
-            <p className="mx-auto max-w-2xl text-sm text-slate-300 mb-8">
+            <h2 className="text-3xl font-semibold text-slate-900 mb-4">Login required</h2>
+            <p className="mx-auto max-w-2xl text-sm text-slate-700 mb-8">
               You should be logged in to use the mood tracker and save mood entries.
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-4">
@@ -210,13 +201,13 @@ export default function MoodboardPage() {
               <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-2xl font-semibold">Mood Calendar</h2>
-                  <p className="text-sm text-slate-400">Today&apos;s mood is shown on the calendar. Hover over or check entries below for details.</p>
+                  <p className="text-sm text-slate-600">Today&apos;s mood is shown on the calendar. Hover over or check entries below for details.</p>
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-sm sm:flex sm:flex-wrap">
-                  <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-emerald-200">Happy</span>
-                  <span className="rounded-full bg-blue-500/10 px-3 py-1 text-blue-200">Sad</span>
-                  <span className="rounded-full bg-red-500/10 px-3 py-1 text-red-200">Critical</span>
-                  <span className="rounded-full bg-violet-500/10 px-3 py-1 text-violet-200">Other</span>
+                  <span className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-800">Happy</span>
+                  <span className="rounded-full bg-blue-50 px-3 py-1 text-blue-800">Sad</span>
+                  <span className="rounded-full bg-red-50 px-3 py-1 text-red-800">Critical</span>
+                  <span className="rounded-full bg-pink-50 px-3 py-1 text-pink-800">Other</span>
                 </div>
               </div>
 
@@ -224,14 +215,14 @@ export default function MoodboardPage() {
                 <Button type="button" onClick={() => changeMonth(-1)} aria-label="Previous month" variant="secondary" size="icon">
                   ←
                 </Button>
-                <h3 className="text-center text-base font-semibold text-white sm:text-lg">{monthLabel}</h3>
+                <h3 className="text-center text-base font-semibold text-slate-900 sm:text-lg">{monthLabel}</h3>
                 <Button type="button" onClick={() => changeMonth(1)} aria-label="Next month" variant="secondary" size="icon">
                   →
                 </Button>
               </div>
 
               <div className="w-full overflow-hidden">
-                <div className="grid grid-cols-7 gap-1 text-[10px] text-slate-400 sm:gap-3 sm:text-xs">
+                <div className="grid grid-cols-7 gap-1 text-[10px] text-slate-600 sm:gap-3 sm:text-xs">
                   {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((weekday) => (
                     <div key={weekday} className="text-center font-medium overflow-hidden">{weekday}</div>
                   ))}
@@ -246,27 +237,27 @@ export default function MoodboardPage() {
                     return (
                       <div
                         key={`${cell.dateKey ?? 'empty'}-${index}`}
-                        className={`w-full min-w-0 h-[52px] sm:h-[120px] overflow-hidden rounded-xl border p-1 text-sm sm:rounded-2xl sm:p-3 ${cell.day ? "bg-slate-900/80 border-white/10" : "bg-transparent border-transparent"}`}
+                        className={`w-full min-w-0 h-[52px] sm:h-[120px] overflow-hidden rounded-xl border p-1 text-sm sm:rounded-2xl sm:p-3 ${cell.day ? "bg-emerald-50/80 border-emerald-900/10" : "bg-transparent border-transparent"}`}
                       >
                         {cell.day ? (
                           <div className="flex h-full w-full min-w-0 flex-col justify-between overflow-hidden">
                             <div className="flex w-full min-w-0 items-center justify-between gap-1 overflow-hidden">
-                              <span className="shrink-0 text-xs font-semibold text-white sm:text-base">{cell.day}</span>
+                              <span className="shrink-0 text-xs font-semibold text-slate-900 sm:text-base">{cell.day}</span>
                               {entriesForDay.length > 0 && (
                                 <>
                                   <span aria-label={getMoodBadgeText(highlightMood)} className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-semibold sm:hidden ${badgeClass}`}>
                                     {entriesForDay.length}
                                   </span>
                                   <span className={`hidden min-w-0 max-w-full truncate items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold sm:inline-flex ${badgeClass}`}>
-                                    {entriesForDay.length > 1 ? `${entriesForDay.length} moods` : getMoodBadgeText(highlightMood)}
+                                    {entriesForDay.length > 1 ? `${entriesForDay.length} check-ins` : getSpecificMoodLabel(entriesForDay[0])}
                                   </span>
                                 </>
                               )}
                             </div>
                             <div className="mt-1 hidden space-y-1 sm:block overflow-hidden">
                               {entriesForDay.slice(0, 2).map((entry) => (
-                                <div key={entry._id ?? `${entry.date}-${entry.mood}-${entry.emotion}`} className="w-full truncate rounded-xl bg-white/5 px-2 py-1 text-[11px] text-slate-200">
-                                  {entry.mood}
+                                <div key={entry._id ?? `${entry.date}-${entry.mood}-${entry.emotion}`} className="w-full truncate rounded-xl bg-emerald-50 px-2 py-1 text-[11px] text-slate-800">
+                                  {getSpecificMoodLabel(entry)}
                                 </div>
                               ))}
                             </div>
@@ -281,7 +272,7 @@ export default function MoodboardPage() {
 
             <section className="space-y-4">
               {entries.length === 0 ? (
-                <ScrollReveal className="glass-surface w-full rounded-3xl p-8 text-slate-300">
+                <ScrollReveal className="glass-surface w-full rounded-3xl p-8 text-slate-700">
                   No moodboard entries yet. End a chat session to save your mood.
                 </ScrollReveal>
               ) : (
@@ -289,15 +280,15 @@ export default function MoodboardPage() {
                   <ScrollReveal key={entry._id ?? entry.date} delay={Math.min(index, 4) * 0.05} className="glass-surface rounded-3xl p-6">
                     <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                       <div>
-                        <p className="text-sm uppercase tracking-[0.2em] text-slate-400">{new Date(entry.date).toLocaleDateString()}</p>
-                        <h2 className="text-2xl font-semibold text-white">{nickname}&apos;s mood: <span className={getMoodClass(entry.mood)}>{entry.mood}</span></h2>
-                        <p className="mt-2 text-sm text-slate-300">Emotion: {entry.emotion}</p>
+                        <p className="text-sm uppercase tracking-[0.2em] text-slate-600">{new Date(entry.date).toLocaleDateString()}</p>
+                        <h2 className="text-2xl font-semibold text-slate-900">{nickname} felt <span className={getMoodClass(entry.mood)}>{getSpecificMoodLabel(entry)}</span></h2>
+                        <p className="mt-2 text-sm text-slate-700">Overall mood: {entry.mood}</p>
                       </div>
-                      <div className="rounded-full bg-slate-900/80 px-4 py-2 text-sm text-slate-200">
+                      <div className="rounded-full bg-emerald-50/80 px-4 py-2 text-sm text-slate-800">
                         {new Date(entry.date).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                       </div>
                     </div>
-                    <p className="mt-4 text-slate-200 whitespace-pre-line">{entry.note}</p>
+                    <p className="mt-4 text-slate-800 whitespace-pre-line">{entry.note}</p>
                   </ScrollReveal>
                 ))
               )}

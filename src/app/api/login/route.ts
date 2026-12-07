@@ -3,12 +3,14 @@ import connectToDatabase from "@/lib/mongodb"; // your Mongoose connection helpe
 import User from "@/models/user"; // your Mongoose User model
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+import { hasSafeRequestOrigin, SESSION_COOKIE_NAME, SESSION_COOKIE_OPTIONS } from "@/lib/auth";
 
 function escapeRegExp(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 export async function POST(req: NextRequest) {
+  if (!hasSafeRequestOrigin(req)) return NextResponse.json({ error: "Invalid request origin" }, { status: 403 });
   try {
     await connectToDatabase(); // connect to MongoDB via Mongoose
 
@@ -65,10 +67,9 @@ export async function POST(req: NextRequest) {
       { expiresIn: "7d" }
     );
 
-    return NextResponse.json(
-      { message: "Login successful", token },
-      { status: 200 }
-    );
+    const response = NextResponse.json({ message: "Login successful" }, { status: 200 });
+    response.cookies.set(SESSION_COOKIE_NAME, token, SESSION_COOKIE_OPTIONS);
+    return response;
   } catch (error) {
     console.error("Login error:", error);
     return NextResponse.json(

@@ -13,12 +13,10 @@ function LoginPage() {
   const [error, setError] = useState<string>("");
   const [success, setSuccess] = useState<string>("");
 
-  // Redirect if token exists
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (token) {
-      router.replace("/chat"); // immediate redirect without going back
-    }
+    fetch("/api/session").then((response) => {
+      if (response.ok) router.replace("/chat");
+    }).catch(() => undefined);
   }, [router]);
 
   async function handleLogin(event: React.FormEvent<HTMLFormElement>) {
@@ -46,9 +44,6 @@ function LoginPage() {
         return;
       }
 
-      // Save JWT token
-      localStorage.setItem("token", data.token);
-
       setSuccess("Login successful! Redirecting...");
       setTimeout(() => {
         router.push("/chat"); // redirect after login
@@ -61,29 +56,30 @@ function LoginPage() {
   }
 
   return (
-    <div className="app-background flex min-h-screen flex-col text-white">
+    <div className="app-background flex min-h-dvh flex-col text-slate-900">
       <Header />
 
-      <main className="flex-1 flex items-center justify-center px-4 py-12">
+      <main className="flex flex-1 items-center justify-center px-4 pb-10 pt-28 sm:px-6 sm:py-16">
         <form
           onSubmit={handleLogin}
-          className="w-full max-w-md space-y-6 bg-slate-950/95 border border-purple-700 p-8 rounded-3xl shadow-2xl shadow-black/30"
+          className="w-full max-w-md space-y-5 rounded-3xl border border-emerald-200 bg-white p-5 shadow-xl shadow-emerald-950/10 sm:space-y-6 sm:p-8"
         >
-          <h1 className="text-3xl font-bold text-center text-white">
+          <h1 className="text-3xl font-bold text-center text-slate-900">
             Login to Lilly
           </h1>
 
           {error && (
-            <p className="text-red-500 text-sm text-center font-medium">{error}</p>
+            <p className="text-red-700 text-sm text-center font-medium">{error}</p>
           )}
           {success && (
-            <p className="text-green-500 text-sm text-center font-medium">{success}</p>
+            <p className="text-green-700 text-sm text-center font-medium">{success}</p>
           )}
 
           <input
             type="email"
             placeholder="Email"
-            className="w-full p-3 border border-purple-700 rounded-md text-sm bg-slate-900 text-white focus:outline-none focus:ring-2 focus:ring-fuchsia-400"
+            autoComplete="email"
+            className="min-h-12 w-full rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-base text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-400 sm:text-sm"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -92,7 +88,8 @@ function LoginPage() {
           <input
             type="password"
             placeholder="Password"
-            className="w-full p-3 border border-purple-700 rounded-md text-sm bg-slate-900 text-white focus:outline-none focus:ring-2 focus:ring-fuchsia-400"
+            autoComplete="current-password"
+            className="min-h-12 w-full rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-base text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-400 sm:text-sm"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
@@ -101,7 +98,7 @@ function LoginPage() {
           <div className="text-right">
             <a
               href="/forgot-password"
-              className="text-sm font-medium text-fuchsia-200 transition-colors hover:text-fuchsia-300"
+              className="text-sm font-medium text-pink-700 transition-colors hover:text-pink-700"
             >
               Forgot password?
             </a>
@@ -111,11 +108,11 @@ function LoginPage() {
             Login
           </Button>
 
-          <p className="text-center text-sm text-gray-400">
+          <p className="text-center text-sm text-slate-600">
             Don’t have an account?{" "}
             <a
               href="/signup"
-              className="font-medium text-fuchsia-200 transition-colors hover:text-fuchsia-300"
+              className="font-medium text-pink-700 transition-colors hover:text-pink-700"
             >
               Sign up
             </a>

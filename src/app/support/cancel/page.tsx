@@ -6,14 +6,14 @@ import Footer from "../../_partials/footer";
 
 export default function SupportCancelPage() {
   return (
-    <main className="flex min-h-screen flex-col bg-gradient-to-br from-slate-950 via-violet-950 to-slate-950 text-white">
+    <main className="flex min-h-screen flex-col bg-gradient-to-br from-white via-emerald-50 to-white text-slate-900">
       <Header />
 
       <section className="flex flex-1 items-center justify-center px-4 py-24">
-        <div className="w-full max-w-lg rounded-3xl border border-purple-700 bg-slate-950/95 p-8 text-center shadow-2xl shadow-black/30">
-          <Heart className="mx-auto mb-5 h-12 w-12 text-fuchsia-300" />
+        <div className="w-full max-w-lg rounded-3xl border border-emerald-200 bg-white p-8 text-center shadow-xl shadow-emerald-950/10">
+          <Heart className="mx-auto mb-5 h-12 w-12 text-pink-700" />
           <h1 className="text-3xl font-bold">Donation canceled</h1>
-          <p className="mt-4 text-sm leading-relaxed text-slate-300">
+          <p className="mt-4 text-sm leading-relaxed text-slate-700">
             No payment was completed. You can return to Lilly or try the test
             donation checkout again whenever you like.
           </p>

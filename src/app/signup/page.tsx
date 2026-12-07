@@ -89,24 +89,24 @@ export default function SignupPage() {
   }
 
   return (
-    <main className="app-background flex min-h-screen flex-col text-white">
+    <main className="app-background flex min-h-screen flex-col text-slate-900">
       <Header />
 
       <section className="flex-1 flex items-center justify-center px-4 py-12 mt-15">
         <form
           onSubmit={handleSubmit}
-          className="w-full max-w-md bg-slate-950/95 border border-purple-700 rounded-3xl shadow-2xl shadow-black/30 p-8 space-y-6"
+          className="w-full max-w-md space-y-6 rounded-3xl border border-emerald-200 bg-white p-8 shadow-xl shadow-emerald-950/10"
         >
-          <h1 className="text-3xl font-bold text-center text-white">
+          <h1 className="text-3xl font-bold text-center text-slate-900">
             Sign Up to Lilly
           </h1>
 
           {error && (
-            <p className="text-red-500 text-center font-medium">{error}</p>
+            <p className="text-red-700 text-center font-medium">{error}</p>
           )}
 
           {success && (
-            <p className="text-green-500 text-center font-medium">{success}</p>
+            <p className="text-green-700 text-center font-medium">{success}</p>
           )}
 
           <input
@@ -114,7 +114,7 @@ export default function SignupPage() {
             placeholder="Nickname"
             value={nickname}
             onChange={(e) => setNickname(e.target.value)}
-            className="w-full p-3 border border-purple-700 rounded-lg bg-slate-900 text-white focus:outline-none focus:ring-2 focus:ring-fuchsia-400"
+            className="w-full rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-400"
           />
 
           <input
@@ -122,7 +122,7 @@ export default function SignupPage() {
             placeholder="Email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full p-3 border border-purple-700 rounded-lg bg-slate-900 text-white focus:outline-none focus:ring-2 focus:ring-fuchsia-400"
+            className="w-full rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-400"
           />
 
           <input
@@ -130,7 +130,7 @@ export default function SignupPage() {
             placeholder="Password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full p-3 border border-purple-700 rounded-lg bg-slate-900 text-white focus:outline-none focus:ring-2 focus:ring-fuchsia-400"
+            className="w-full rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-400"
           />
 
           <input
@@ -138,7 +138,7 @@ export default function SignupPage() {
             placeholder="Re-enter Password"
             value={rePassword}
             onChange={(e) => setRePassword(e.target.value)}
-            className="w-full p-3 border border-purple-700 rounded-lg bg-slate-900 text-white focus:outline-none focus:ring-2 focus:ring-fuchsia-400"
+            className="w-full rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-400"
           />
 
           <Button

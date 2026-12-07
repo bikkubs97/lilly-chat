@@ -15,7 +15,7 @@ type GradientTextProps = React.ComponentProps<'span'> & {
 function GradientText({
   text,
   className,
-  gradient = 'linear-gradient(90deg, #3b82f6 0%, #a855f7 20%, #ec4899 50%, #a855f7 80%, #3b82f6 100%)',
+  gradient = 'linear-gradient(90deg, #873451 0%, #a94268 28%, #c4577d 52%, #a13f65 76%, #873451 100%)',
   neon = false,
   transition = { duration: 3, repeat: Infinity, ease: 'linear' },
   ...props
@@ -31,7 +31,7 @@ function GradientText({
       {...props}
     >
       <motion.span
-        className="m-0 text-transparent bg-clip-text bg-[length:200%_100%]"
+        className="m-0 inline-block overflow-visible pb-[0.12em] leading-[1.15] text-transparent bg-clip-text bg-[length:200%_100%]"
         style={baseStyle}
         animate={{ backgroundPositionX: ['0%', '200%'] }}
         transition={transition}

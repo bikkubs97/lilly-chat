@@ -6,14 +6,14 @@ import Footer from "../../_partials/footer";
 
 export default function SupportSuccessPage() {
   return (
-    <main className="flex min-h-screen flex-col bg-gradient-to-br from-slate-950 via-violet-950 to-slate-950 text-white">
+    <main className="flex min-h-screen flex-col bg-gradient-to-br from-white via-emerald-50 to-white text-slate-900">
       <Header />
 
       <section className="flex flex-1 items-center justify-center px-4 py-24">
-        <div className="w-full max-w-lg rounded-3xl border border-purple-700 bg-slate-950/95 p-8 text-center shadow-2xl shadow-black/30">
-          <CheckCircle2 className="mx-auto mb-5 h-12 w-12 text-emerald-300" />
+        <div className="w-full max-w-lg rounded-3xl border border-emerald-200 bg-white p-8 text-center shadow-xl shadow-emerald-950/10">
+          <CheckCircle2 className="mx-auto mb-5 h-12 w-12 text-emerald-700" />
           <h1 className="text-3xl font-bold">Thank you for supporting Lilly</h1>
-          <p className="mt-4 text-sm leading-relaxed text-slate-300">
+          <p className="mt-4 text-sm leading-relaxed text-slate-700">
             This payment flow is currently marked as a test donation page. If
             you used Stripe test details, no real charge was made.
           </p>

@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { LoaderCircle, LockKeyhole, Mic, Pause, Send, Square, Volume2 } from "lucide-react";
+import { LoaderCircle, LockKeyhole, Mic, Pause, Send, Square, Volume2, Plus, Trash2 } from "lucide-react";
 import Header from "../_partials/header";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -13,6 +13,13 @@ interface Message {
 }
 
 const CHAT_SESSION_STORAGE_KEY = "lilly.chatSessionMessages";
+
+interface SavedConversation {
+  _id: string;
+  title: string;
+  updatedAt: string;
+  messages: Message[];
+}
 
 export default function ChatPage() {
   const [messages, setMessages] = useState<Message[]>([
@@ -27,24 +34,29 @@ export default function ChatPage() {
   const [isThinking, setIsThinking] = useState<boolean>(false);
   const [contextStatus, setContextStatus] = useState<string>("");
 
-  const [typingIndex, setTypingIndex] = useState<number | null>(null);
-  const [typingLines, setTypingLines] = useState<string[]>([]);
-  const [currentLine, setCurrentLine] = useState<number>(0);
   const [playingMessageIndex, setPlayingMessageIndex] = useState<number | null>(null);
   const [loadingSpeechIndex, setLoadingSpeechIndex] = useState<number | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [voiceError, setVoiceError] = useState("");
+  const [conversations, setConversations] = useState<SavedConversation[]>([]);
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isVoiceMode, setIsVoiceMode] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
   const speechRequestIdRef = useRef(0);
+  const speechQueueRef = useRef<Array<{ generation: number; messageIndex: number; audio: Promise<Blob> }>>([]);
+  const speechQueueGenerationRef = useRef(0);
+  const isSpeechQueuePlayingRef = useRef(false);
+  const currentAudioResolveRef = useRef<(() => void) | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
 
-  // Scroll to bottom when messages or typing changes
+  // Keep the latest streamed sentence in view.
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
@@ -52,6 +64,9 @@ export default function ChatPage() {
   useEffect(() => {
     return () => {
       speechRequestIdRef.current += 1;
+      speechQueueGenerationRef.current += 1;
+      currentAudioResolveRef.current?.();
+      speechQueueRef.current = [];
       audioRef.current?.pause();
       mediaRecorderRef.current?.stop();
       mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
@@ -67,16 +82,60 @@ export default function ChatPage() {
     }
   }, [messages]);
 
-  function formatText(text: string) {
-    if (!text) return "";
-    return text.trim().charAt(0).toUpperCase() + text.trim().slice(1);
+  useEffect(() => {
+    fetch("/api/session").then(async (response) => {
+      if (response.ok) {
+        setIsAuthenticated(true);
+        const result = await fetch("/api/conversations");
+        if (!result.ok) return;
+        const data = await result.json();
+        setConversations(data.conversations || []);
+      } else {
+        const stored = window.localStorage.getItem(CHAT_SESSION_STORAGE_KEY);
+        if (stored) {
+          try {
+            const previous = JSON.parse(stored) as Message[];
+            if (Array.isArray(previous) && previous.some((item) => item.role === "user")) setMessages(previous);
+          } catch { window.localStorage.removeItem(CHAT_SESSION_STORAGE_KEY); }
+        }
+      }
+    }).catch(() => undefined);
+  }, []);
+
+  function startNewConversation() {
+    setActiveConversationId(null);
+    window.localStorage.removeItem(CHAT_SESSION_STORAGE_KEY);
+    setMessages([
+      { role: "system", content: "You are Lilly, a warm and calm presence — like a trusted friend. Never mention ChatGPT or AI. Always say your name is Lilly. Respond only to emotional wellness topics in a gentle, caring way. Use soft, warm, casual language with emojis." },
+      { role: "assistant", content: "Hi there! How can I support you today? 🌸" },
+    ]);
+    setContextStatus("");
   }
 
-  async function handleSendMessage(messageText?: string, speakReply = false) {
+  function openConversation(conversation: SavedConversation) {
+    setActiveConversationId(conversation._id);
+    setMessages([
+      { role: "system", content: "You are Lilly, a warm and calm presence — like a trusted friend. Never mention ChatGPT or AI. Always say your name is Lilly. Respond only to emotional wellness topics in a gentle, caring way. Use soft, warm, casual language with emojis." },
+      ...conversation.messages,
+    ]);
+    setContextStatus("");
+  }
+
+  async function deleteConversation(id: string) {
+    const conversation = conversations.find((item) => item._id === id);
+    if (conversation && !window.confirm(`Delete “${conversation.title}”?`)) return;
+    const response = await fetch("/api/conversations", {
+      method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }),
+    });
+    if (response.ok) {
+      setConversations((current) => current.filter((conversation) => conversation._id !== id));
+      if (activeConversationId === id) startNewConversation();
+    }
+  }
+
+  async function handleSendMessage(messageText?: string) {
     const trimmed = (messageText ?? input).trim();
     if (!trimmed || isThinking) return;
-
-    const token = window.localStorage.getItem("token");
 
     const newMessages: Message[] = [...messages, { role: "user", content: trimmed }];
     setMessages(newMessages);
@@ -84,83 +143,140 @@ export default function ChatPage() {
     setContextStatus("");
     inputRef.current?.focus();
     setIsThinking(true);
+    const assistantIndex = newMessages.length;
+    setMessages((previous) => [...previous, { role: "assistant", content: "" }]);
 
     try {
       const response = await fetch("/api/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({ messages: newMessages }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: newMessages, conversationId: activeConversationId }),
       });
 
-      if (response.status === 401 && token) {
-        window.localStorage.removeItem("token");
-      }
-
       if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+      if (!response.body) throw new Error("The response stream is unavailable.");
 
-      const data: { reply?: string; usedJournalContext?: boolean; usedMoodContext?: boolean } = await response.json();
-      const reply = formatText(data.reply || "Sorry, I couldn't get a response.");
-      if (data.usedJournalContext || data.usedMoodContext) {
-        const sources = [data.usedJournalContext && "journal", data.usedMoodContext && "recent moods"].filter(Boolean).join(" and ");
-        setContextStatus(`Using your ${sources} as private context`);
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let pending = "";
+
+      function addSentence(text: string) {
+        if (!text) return;
+        setMessages((previous) => {
+          const updated = [...previous];
+          const current = updated[assistantIndex];
+          if (current?.role === "assistant") updated[assistantIndex] = { ...current, content: current.content + text };
+          return updated;
+        });
+        queueSpeechChunk(text, assistantIndex);
       }
 
-      // Add assistant placeholder
-      setMessages((prev) => [...prev, { role: "assistant", content: "" }]);
-      const assistantIndex = newMessages.length;
+      function handleStreamEvent(line: string) {
+        if (!line.trim()) return;
+        const event = JSON.parse(line) as { type: string; text?: string; message?: string; conversationId?: string | null; usedJournalContext?: boolean; usedMoodContext?: boolean };
+        if (event.type === "sentence") addSentence(event.text || "");
+        if (event.type === "error") throw new Error(event.message || "Chat stream failed.");
+        if (event.type === "done") {
+          if (event.conversationId) {
+            setActiveConversationId(event.conversationId);
+            setIsAuthenticated(true);
+            fetch("/api/conversations").then((res) => res.ok ? res.json() : null).then((result) => {
+              if (result) setConversations(result.conversations || []);
+            }).catch(() => undefined);
+          }
+          if (event.usedJournalContext || event.usedMoodContext) {
+            const sources = [event.usedJournalContext && "journal", event.usedMoodContext && "recent moods"].filter(Boolean).join(" and ");
+            setContextStatus(`Using your ${sources} as private context`);
+          }
+        }
+      }
 
-      const lines = reply.split("\n"); // split by lines
-      setTypingIndex(assistantIndex);
-      setTypingLines(lines);
-      setCurrentLine(0);
-      if (speakReply) void handleSpeech(assistantIndex, reply);
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        pending += decoder.decode(value, { stream: true });
+        const lines = pending.split("\n");
+        pending = lines.pop() || "";
+        lines.forEach(handleStreamEvent);
+      }
+      pending += decoder.decode();
+      if (pending.trim()) handleStreamEvent(pending);
 
     } catch (error) {
       console.error(error);
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant", content: "Something went wrong. Please try again." },
-      ]);
+      setMessages((previous) => {
+        const updated = [...previous];
+        const current = updated[assistantIndex];
+        const notice = "Something went wrong. Please try again.";
+        if (current?.role === "assistant") updated[assistantIndex] = { ...current, content: current.content ? `${current.content}\n\n${notice}` : notice };
+        return updated;
+      });
     } finally {
       setIsThinking(false);
     }
   }
 
-  // Animate line by line typing
-  useEffect(() => {
-    if (typingIndex === null) return;
-    if (currentLine >= typingLines.length) {
-      // Update final message
-      setMessages((prev) => {
-        const updated = [...prev];
-        updated[typingIndex].content = typingLines.join("\n");
-        return updated;
-      });
-      setTypingIndex(null);
-      setTypingLines([]);
-      setCurrentLine(0);
-      return;
-    }
-
-    const timeout = setTimeout(() => {
-      setMessages((prev) => {
-        const updated = [...prev];
-        updated[typingIndex].content = typingLines.slice(0, currentLine + 1).join("\n");
-        return updated;
-      });
-      setCurrentLine((prev) => prev + 1);
-    }, 50); // adjust speed per line
-
-    return () => clearTimeout(timeout);
-  }, [typingIndex, currentLine, typingLines]);
-
   function handleKeyPress(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSendMessage();
+    }
+  }
+
+  function queueSpeechChunk(text: string, messageIndex: number) {
+    const generation = speechQueueGenerationRef.current;
+    const audio = fetch("/api/speech", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: text.trim() }),
+    }).then((response) => {
+      if (!response.ok) throw new Error("Unable to generate speech");
+      return response.blob();
+    });
+
+    speechQueueRef.current.push({ generation, messageIndex, audio });
+    void playSpeechQueue();
+  }
+
+  async function playSpeechQueue() {
+    if (isSpeechQueuePlayingRef.current) return;
+    isSpeechQueuePlayingRef.current = true;
+    try {
+      while (speechQueueRef.current.length > 0) {
+        const item = speechQueueRef.current.shift();
+        if (!item || item.generation !== speechQueueGenerationRef.current) continue;
+
+        setLoadingSpeechIndex(item.messageIndex);
+        let blob: Blob;
+        try {
+          blob = await item.audio;
+        } catch (error) {
+          console.error("Speech chunk error:", error);
+          continue;
+        }
+        if (item.generation !== speechQueueGenerationRef.current) continue;
+
+        const url = URL.createObjectURL(blob);
+        audioUrlRef.current = url;
+        const audio = new Audio(url);
+        audioRef.current = audio;
+        setLoadingSpeechIndex(null);
+        setPlayingMessageIndex(item.messageIndex);
+
+        await new Promise<void>((resolve) => {
+          currentAudioResolveRef.current = resolve;
+          audio.onended = () => resolve();
+          audio.onerror = () => resolve();
+          audio.play().catch(() => resolve());
+        });
+
+        if (currentAudioResolveRef.current) currentAudioResolveRef.current = null;
+        URL.revokeObjectURL(url);
+        if (audioUrlRef.current === url) audioUrlRef.current = null;
+        setPlayingMessageIndex((current) => current === item.messageIndex ? null : current);
+      }
+    } finally {
+      isSpeechQueuePlayingRef.current = false;
     }
   }
 
@@ -180,6 +296,10 @@ export default function ChatPage() {
 
     const requestId = speechRequestIdRef.current + 1;
     speechRequestIdRef.current = requestId;
+    speechQueueGenerationRef.current += 1;
+    speechQueueRef.current = [];
+    currentAudioResolveRef.current?.();
+    currentAudioResolveRef.current = null;
     audioRef.current?.pause();
     if (audioUrlRef.current) {
       URL.revokeObjectURL(audioUrlRef.current);
@@ -251,7 +371,7 @@ export default function ChatPage() {
             setVoiceError("I couldn't hear anything. Please try again.");
             return;
           }
-          await handleSendMessage(data.transcript, true);
+          await handleSendMessage(data.transcript);
         } catch (error) {
           console.error("Voice chat error:", error);
           setVoiceError("I couldn't process that recording. Please try again.");
@@ -263,6 +383,7 @@ export default function ChatPage() {
       mediaRecorderRef.current = recorder;
       recorder.start();
       setIsRecording(true);
+      setIsVoiceMode(true);
     } catch (error) {
       console.error("Microphone error:", error);
       setVoiceError("Please allow microphone access to talk with Lilly.");
@@ -277,110 +398,108 @@ export default function ChatPage() {
     void startRecording();
   }
 
+  function toggleVoiceMode() {
+    if (isVoiceMode && isRecording) mediaRecorderRef.current?.stop();
+    setIsVoiceMode((current) => !current);
+  }
+
   return (
-    <div className="app-background flex min-h-screen flex-col pt-24 text-slate-100">
+    <div className="app-background flex min-h-screen flex-col pt-24 text-slate-800">
       <Header />
 
      
 
       <div className="flex-1 overflow-y-auto px-4 py-6 pb-32 sm:px-6">
         <div className="mx-auto w-full max-w-4xl">
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)]">
-            <section className="space-y-5">
-            <div className="glass-surface flex flex-col gap-3 rounded-3xl p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="rounded-full bg-white/8 px-4 py-2 text-sm font-semibold text-white">
-                  Chat with Lilly
-                </span>
-                <span className="inline-flex items-center gap-1.5 text-sm text-fuchsia-100"><Mic className="size-3.5" />Voice chat available</span>
-                <span className="inline-flex items-center gap-1.5 text-sm text-slate-300"><LockKeyhole className="size-3.5 text-fuchsia-200" />Your conversation stays private.</span>
-                {contextStatus && (
-                  <span className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-200">
-                    {contextStatus}
-                  </span>
-                )}
+          {isVoiceMode ? (
+            <section className="glass-surface-strong flex min-h-[55vh] flex-col items-center justify-center rounded-3xl px-6 py-12 text-center">
+              <div className="mb-8 flex h-24 items-center justify-center gap-2" aria-hidden="true">
+                {[24, 42, 62, 34, 72, 46, 28, 56, 36, 66, 30, 48, 22].map((height, index) => (
+                  <span key={index} className="voice-wave-bar w-1.5 rounded-full bg-gradient-to-b from-pink-300 to-emerald-500" style={{ height: `${height}px`, animationDelay: `${index * -0.09}s` }} />
+                ))}
               </div>
-            </div>
-
-            {messages.map((msg, index) => {
-              if (msg.role === "system") return null;
-
-              return (
-                <div key={index} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
-                  <div className={`max-w-[85%] rounded-3xl px-4 py-3 text-sm leading-6 sm:max-w-[75%] ${
-                    msg.role === "user"
-                      ? "rounded-br-md bg-gradient-to-br from-violet-500 to-violet-700 text-white shadow-lg shadow-violet-950/30"
-                      : "glass-surface rounded-bl-md text-slate-100"
-                  }`}>
-                    {msg.role === "assistant" ? (
-                      <>
-                        <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                          {msg.content}
-                        </ReactMarkdown>
-                        {msg.content && (
-                          <button
-                            type="button"
-                            onClick={() => handleSpeech(index, msg.content)}
-                            disabled={loadingSpeechIndex === index}
-                            aria-label={playingMessageIndex === index ? "Pause Lilly's reply" : "Listen to Lilly's reply"}
-                            className="mt-2 inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs text-fuchsia-100 transition hover:bg-white/10 disabled:cursor-wait disabled:opacity-60"
-                          >
-                            {loadingSpeechIndex === index ? (
-                              <LoaderCircle className="size-3.5 animate-spin" />
-                            ) : playingMessageIndex === index ? (
-                              <Pause className="size-3.5" />
-                            ) : (
-                              <Volume2 className="size-3.5" />
-                            )}
-                            {loadingSpeechIndex === index ? "Preparing…" : playingMessageIndex === index ? "Pause" : "Listen"}
-                          </button>
-                        )}
-                      </>
-                    ) : (
-                      <span className="whitespace-pre-line">{msg.content}</span>
-                    )}
+              <h1 className="text-2xl font-semibold text-slate-900">{isRecording ? "Lilly is listening" : isTranscribing ? "Lilly is understanding" : isThinking ? "Lilly is thinking" : playingMessageIndex !== null ? "Lilly is speaking" : "Lilly is listening"}</h1>
+              <p className="mt-3 max-w-sm text-sm leading-6 text-slate-700">
+                {isRecording ? "Share what’s on your mind, then tap the microphone to send." : isTranscribing ? "Give me a moment to understand your voice note." : isThinking ? "I’ll be with you in just a moment." : playingMessageIndex !== null ? "You can pause the reply or continue when you’re ready." : "Tap the microphone below whenever you’re ready to talk."}
+              </p>
+              <p className="mt-5 text-xs text-slate-600">Your messages are still saved in this conversation. Switch to text chat anytime to read them.</p>
+            </section>
+          ) : (
+            <>
+              {isAuthenticated && (
+                <div className="glass-surface mb-5 rounded-2xl p-3">
+                  <div className="mb-2 flex items-center justify-between">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-700">Chat history</p>
+                    <Button type="button" size="sm" variant="secondary" onClick={startNewConversation}><Plus className="mr-1 size-4" /> New chat</Button>
+                  </div>
+                  {conversations.length === 0 ? <p className="px-2 py-1 text-xs text-slate-600">Your conversations will appear here.</p> : (
+                    <div className="flex gap-2 overflow-x-auto pb-1">
+                      {conversations.map((conversation) => (
+                        <div key={conversation._id} className={`flex shrink-0 items-center rounded-xl border ${activeConversationId === conversation._id ? "border-pink-300/50 bg-pink-400/10" : "border-emerald-900/10 bg-emerald-50/60"}`}>
+                          <button type="button" onClick={() => openConversation(conversation)} className="max-w-48 truncate px-3 py-2 text-left text-xs text-slate-800" title={conversation.title}>{conversation.title}</button>
+                          <button type="button" onClick={() => void deleteConversation(conversation._id)} className="px-2 text-slate-600 hover:text-rose-700" aria-label={`Delete ${conversation.title}`}><Trash2 className="size-3.5" /></button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+              {!isAuthenticated && <p className="mb-5 rounded-2xl border border-emerald-900/10 bg-emerald-50 px-4 py-3 text-xs text-slate-700">Guest chats stay in this browser. <a href="/login" className="font-medium text-pink-700 underline underline-offset-2">Sign in</a> to save and revisit your chat history.</p>}
+              <section className="space-y-5">
+                <div className="glass-surface flex flex-col gap-3 rounded-3xl p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="rounded-full bg-emerald-50 px-4 py-2 text-sm font-semibold text-slate-900">Chat with Lilly</span>
+                    <span className="inline-flex items-center gap-1.5 text-sm text-pink-800"><Mic className="size-3.5" />Voice chat available</span>
+                    <span className="inline-flex items-center gap-1.5 text-sm text-slate-700"><LockKeyhole className="size-3.5 text-pink-700" />Your conversation stays private.</span>
+                    {contextStatus && <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs text-emerald-800">{contextStatus}</span>}
                   </div>
                 </div>
-              );
-            })}
-
-            {isThinking && (
-              <div className="flex items-center space-x-2 text-slate-400">
-                <div className="glass-surface flex rounded-2xl rounded-bl-none px-4 py-2 shadow-sm">
-                  <span className="flex space-x-1">
-                    <span className="w-2 h-2 bg-purple-500 rounded-full animate-bounce" />
-                    <span className="w-2 h-2 bg-purple-500 rounded-full animate-bounce delay-150" />
-                    <span className="w-2 h-2 bg-purple-500 rounded-full animate-bounce delay-300" />
-                  </span>
-                </div>
-                <span className="text-xs">Lilly is thinking… 🌸</span>
-              </div>
-            )}
-
-            <div ref={messagesEndRef} />
-            </section>
-          </div>
+                {messages.map((msg, index) => {
+                  if (msg.role === "system") return null;
+                  return (
+                    <div key={index} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+                      <div className={`max-w-[85%] rounded-3xl px-4 py-3 text-sm leading-6 sm:max-w-[75%] ${msg.role === "user" ? "rounded-br-md border border-emerald-200 bg-emerald-100 text-emerald-950 shadow-sm shadow-emerald-900/5" : "glass-surface rounded-bl-md text-slate-800"}`}>
+                        {msg.role === "assistant" ? <>
+                          <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.content}</ReactMarkdown>
+                          {msg.content && <button type="button" onClick={() => handleSpeech(index, msg.content)} disabled={loadingSpeechIndex === index} aria-label={playingMessageIndex === index ? "Pause Lilly's reply" : "Listen to Lilly's reply"} className="mt-2 inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs text-pink-800 transition hover:bg-emerald-50 disabled:cursor-wait disabled:opacity-60">
+                            {loadingSpeechIndex === index ? <LoaderCircle className="size-3.5 animate-spin" /> : playingMessageIndex === index ? <Pause className="size-3.5" /> : <Volume2 className="size-3.5" />}
+                            {loadingSpeechIndex === index ? "Preparing…" : playingMessageIndex === index ? "Pause" : "Listen"}
+                          </button>}
+                        </> : <span className="whitespace-pre-line">{msg.content}</span>}
+                      </div>
+                    </div>
+                  );
+                })}
+                {isThinking && <div className="flex items-center space-x-2 text-slate-600"><div className="glass-surface flex rounded-2xl rounded-bl-none px-4 py-2 shadow-sm"><span className="flex space-x-1"><span className="w-2 h-2 animate-bounce rounded-full bg-emerald-500" /><span className="w-2 h-2 animate-bounce rounded-full bg-emerald-500 delay-150" /><span className="w-2 h-2 animate-bounce rounded-full bg-emerald-500 delay-300" /></span></div><span className="text-xs">Lilly is thinking… 🌸</span></div>}
+                <div ref={messagesEndRef} />
+              </section>
+            </>
+          )}
         </div>
       </div>
 
       <div className="fixed bottom-0 left-0 right-0 z-20 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-6">
         <div className="glass-surface-strong mx-auto flex max-w-4xl items-end gap-3 rounded-3xl p-2">
-        {isRecording ? (
-          <div className="flex min-h-[48px] flex-1 items-center gap-3 rounded-2xl border border-rose-300/30 bg-rose-500/10 px-4 py-3" role="status" aria-label="Recording voice message">
+        {isVoiceMode ? (
+          <div className="flex min-h-[48px] flex-1 items-center rounded-2xl px-4 text-sm text-slate-700">
+            {isRecording ? "Voice chat is active" : "Ready when you are"}
+          </div>
+        ) : isRecording ? (
+          <div className="flex min-h-[48px] flex-1 items-center gap-3 rounded-2xl border border-pink-200 bg-pink-50 px-4 py-3" role="status" aria-label="Recording voice message">
             <span className="relative flex size-2.5 shrink-0">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-rose-300 opacity-60" />
-              <span className="relative inline-flex size-2.5 rounded-full bg-rose-300" />
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-pink-300 opacity-60" />
+              <span className="relative inline-flex size-2.5 rounded-full bg-pink-500" />
             </span>
             <div className="flex h-7 flex-1 items-center justify-center gap-1" aria-hidden="true">
               {[15, 24, 18, 28, 20, 32, 17, 26, 14].map((height, index) => (
                 <span
                   key={index}
-                  className="voice-wave-bar w-1 rounded-full bg-gradient-to-b from-fuchsia-200 to-rose-300"
+                  className="voice-wave-bar w-1 rounded-full bg-gradient-to-b from-pink-300 to-rose-400"
                   style={{ height: `${height}px`, animationDelay: `${index * -0.08}s` }}
                 />
               ))}
             </div>
-            <span className="shrink-0 text-xs font-medium text-rose-100">Recording</span>
+            <span className="shrink-0 text-xs font-medium text-pink-800">Recording</span>
           </div>
         ) : (
           <textarea
@@ -389,7 +508,7 @@ export default function ChatPage() {
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyPress}
             placeholder="Share what’s on your mind…"
-            className="min-h-[48px] max-h-[150px] flex-1 resize-none rounded-2xl border border-white/10 bg-slate-950/45 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-fuchsia-300/80"
+            className="min-h-[48px] max-h-[150px] flex-1 resize-none rounded-2xl border border-emerald-900/10 bg-white/45 px-4 py-3 text-slate-800 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-300/80"
           />
         )}
         <Button
@@ -398,11 +517,11 @@ export default function ChatPage() {
           disabled={isThinking || isTranscribing}
           aria-label={isRecording ? "Stop recording" : "Start voice chat"}
           size="icon"
-          className={`self-center ${isRecording ? "bg-rose-500 hover:bg-rose-600" : ""}`}
+          className={`self-center ${isRecording ? "bg-pink-600 text-white hover:bg-pink-700" : ""}`}
         >
           {isTranscribing ? <LoaderCircle className="animate-spin" size={21} /> : isRecording ? <Square size={19} fill="currentColor" /> : <Mic size={21} />}
         </Button>
-        <Button
+        {!isVoiceMode && <Button
           onClick={() => void handleSendMessage()}
           disabled={!input.trim() || isThinking}
           aria-label="Send message"
@@ -410,10 +529,13 @@ export default function ChatPage() {
           className="self-center"
         >
           <Send size={22} />
+        </Button>}
+        <Button type="button" variant="secondary" onClick={toggleVoiceMode} className="self-center whitespace-nowrap">
+          {isVoiceMode ? "Text chat" : "Voice chat"}
         </Button>
         </div>
         {(isTranscribing || voiceError) && (
-          <p className={`mx-auto mt-2 max-w-4xl px-3 text-xs ${voiceError ? "text-rose-200" : "text-fuchsia-100"}`} role={voiceError ? "alert" : "status"}>
+          <p className={`mx-auto mt-2 max-w-4xl px-3 text-xs ${voiceError ? "text-rose-800" : "text-pink-800"}`} role={voiceError ? "alert" : "status"}>
             {voiceError || "Lilly is listening…"}
           </p>
         )}

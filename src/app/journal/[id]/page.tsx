@@ -48,9 +48,11 @@ export default function JournalEntryPage() {
       <Header />
       <main className="floral-page mx-auto flex-1 w-full max-w-6xl px-6 pb-14 pt-24">
         <LillyFlowerScatter />
-        <Button asChild variant="secondary" size="sm">
-          <Link href="/journal">← Back to Journal</Link>
-        </Button>
+        <div className="flex justify-end">
+          <Button asChild variant="secondary" size="sm">
+            <Link href="/journal">← Back to Journal</Link>
+          </Button>
+        </div>
 
         {message === "Loading journal entry…" ? (
           <div className="glass-surface-strong mt-8 rounded-3xl p-8">

@@ -26,11 +26,11 @@ export default function NotFound() {
             The link may be out of date, or the page may have moved. You can head home or start a conversation with Lilly.
           </p>
 
-          <div className="mx-auto mt-8 flex w-full max-w-md flex-col justify-center gap-3 sm:flex-row">
-            <Button asChild size="lg" className="w-full sm:w-auto">
+          <div className="mt-8 flex w-full flex-col items-end gap-3 sm:flex-row sm:justify-end">
+            <Button asChild size="lg" className="w-fit">
               <Link href="/"><ArrowLeft aria-hidden="true" />Back to Home</Link>
             </Button>
-            <Button asChild size="lg" variant="outline" className="w-full sm:w-auto">
+            <Button asChild size="lg" variant="outline" className="w-fit">
               <Link href="/chat"><MessageCircle aria-hidden="true" />Start Chatting</Link>
             </Button>
           </div>

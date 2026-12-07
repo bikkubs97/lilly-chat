@@ -19,9 +19,11 @@ export default function SupportSuccessPage() {
             This payment flow is currently marked as a test donation page. If
             you used Stripe test details, no real charge was made.
           </p>
-          <Button asChild className="mt-6">
-            <Link href="/">Back to Lilly</Link>
-          </Button>
+          <div className="mt-6 flex justify-end">
+            <Button asChild>
+              <Link href="/">Back to Lilly</Link>
+            </Button>
+          </div>
         </div>
       </section>
 

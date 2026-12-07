@@ -19,7 +19,7 @@ export default function SupportCancelPage() {
             No payment was completed. You can return to Lilly or try the test
             donation checkout again whenever you like.
           </p>
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
+          <div className="mt-6 flex flex-col items-end gap-3 sm:flex-row sm:justify-end">
             <Button asChild>
               <Link href="/">Back to Lilly</Link>
             </Button>

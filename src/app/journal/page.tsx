@@ -104,7 +104,7 @@ export default function JournalPage() {
             <h1 className="mt-3 text-4xl font-bold tracking-tight">Your Journal</h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">Capture thoughts, notice patterns, and make space for how you feel.</p>
           </div>
-          <Button asChild size="sm" variant="secondary" className="self-start rounded-2xl sm:self-auto">
+          <Button asChild size="sm" variant="secondary" className="self-end rounded-2xl sm:self-auto">
             <Link href="/chat">Back to Chat</Link>
           </Button>
         </div>}

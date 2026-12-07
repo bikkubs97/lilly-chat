@@ -515,7 +515,7 @@ export default function ChatPage() {
       </div>
 
       {isVoiceMode && <div className="fixed bottom-0 left-0 right-0 z-20 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-5 sm:px-6">
-        <div className="glass-surface-strong mx-auto flex max-w-5xl justify-center rounded-[1.75rem] border border-emerald-900/10 p-2.5 shadow-lg shadow-emerald-950/5">
+        <div className="glass-surface-strong mx-auto flex w-full max-w-5xl justify-end rounded-[1.75rem] border border-emerald-900/10 p-2.5 shadow-lg shadow-emerald-950/5">
           <Button type="button" variant="secondary" onClick={toggleVoiceMode} className="min-h-12 rounded-2xl px-6">
             Back to text chat
           </Button>

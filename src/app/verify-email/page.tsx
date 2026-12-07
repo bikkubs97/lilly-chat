@@ -64,11 +64,13 @@ function VerifyEmailCard() {
         <p className="mt-5 text-sm font-medium text-red-700">{error}</p>
       )}
 
-      <Button asChild className="mt-8 w-full" size="lg">
-        <Link href={isVerified ? "/login" : "/signup"}>
-          {isVerified ? "Go to login" : "Back to signup"}
-        </Link>
-      </Button>
+      <div className="mt-8 flex justify-end">
+        <Button asChild size="lg">
+          <Link href={isVerified ? "/login" : "/signup"}>
+            {isVerified ? "Go to login" : "Back to signup"}
+          </Link>
+        </Button>
+      </div>
     </div>
   );
 }

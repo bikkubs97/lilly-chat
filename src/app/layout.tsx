@@ -20,26 +20,28 @@ const dancingScript = Dancing_Script({
 });
 
 export const metadata: Metadata = {
-  title: "Lilly | AI Mental Health Companion for Journaling & Mood Tracking",
+  title: {
+    default: "Lilly | AI Mental Wellness Companion",
+    template: "%s | Lilly",
+  },
   description:
-    "Lilly is an AI-powered mental wellness companion offering empathetic chat support, private journaling, and mood tracking in one secure experience.",
-  keywords: [
-    "AI mental health", "emotional wellness", "mental health chatbot", "journal app", "mood tracker", "therapy companion", "self-care", "wellbeing assistant", "mental wellness tool",
-  ],
+    "Lilly is a private mental wellness companion for empathetic chat, personal journaling, and mood tracking.",
+  applicationName: "Lilly",
   metadataBase: new URL("https://lilly.online"),
   openGraph: {
-    title: "Lilly | AI Mental Health Companion",
+    title: "Lilly | AI Mental Wellness Companion",
     description:
-      "Private AI chat support for journaling, mood tracking, and emotional wellness insights.",
+      "Private chat support, journaling, and mood tracking for emotional wellness.",
     type: "website",
-    url: "https://lilly.online",
     siteName: "Lilly",
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Meet Lilly, your private mental wellness companion" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Lilly | AI Mental Health Companion",
+    title: "Lilly | AI Mental Wellness Companion",
     description:
-      "Private AI chat support for journaling, mood tracking, and emotional wellness insights.",
+      "Private chat support, journaling, and mood tracking for emotional wellness.",
+    images: ["/opengraph-image"],
   },
 };
 

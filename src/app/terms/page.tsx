@@ -1,9 +1,13 @@
-"use client";
-
-import React from "react";
+import type { Metadata } from "next";
 import Header from "../_partials/header";
 import Footer from "../_partials/footer";
 import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "Terms of Service",
+  description: "Read the terms for using Lilly's private chat, journaling, and mood tracking features.",
+  alternates: { canonical: "/terms" },
+};
 import LillyFlowerScatter from "@/components/illustrations/lilly-flower-scatter";
 
 export default function TermsPage() {

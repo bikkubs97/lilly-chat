@@ -34,7 +34,7 @@ export default function Footer() {
                 </div>
                 <div className="border-t border-emerald-900/10 pt-6 text-center">
                     <p className="text-sm text-slate-700">
-                        &copy; Bikku BS — Not a substitute for clinical therapy.
+                        &copy; Bikku BS. Not a substitute for clinical therapy.
                     </p>
                     <p className="mt-2 text-xs text-slate-500">
                         Built to be calm, welcoming, and easy to use.

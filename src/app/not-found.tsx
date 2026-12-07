@@ -1,41 +1,42 @@
-"use client";
-
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { HeartHandshake } from "lucide-react";
+import { ArrowLeft, HeartHandshake, MessageCircle } from "lucide-react";
 import Header from "./_partials/header";
 import Footer from "./_partials/footer";
 import LillyFlowerScatter from "@/components/illustrations/lilly-flower-scatter";
 
+export const metadata: Metadata = {
+  title: "Page Not Found",
+  robots: { index: false, follow: false },
+};
+
 export default function NotFound() {
   return (
-    <div className="floral-page isolate relative flex flex-col min-h-screen bg-gradient-to-br from-white via-emerald-50 to-white text-slate-900">
+    <div className="app-background floral-page isolate relative flex min-h-dvh flex-col overflow-hidden text-slate-900">
       <Header />
       <LillyFlowerScatter />
-      
-      <div className="flex-1 flex items-center justify-center px-6">
-        <div className="text-center max-w-2xl">
-          <div className="mb-6 flex justify-center">
-            <HeartHandshake className="w-24 h-24 text-pink-700 opacity-80" />
-          </div>
-          
-          <h1 className="text-6xl md:text-7xl font-extrabold mb-4 text-slate-900">404</h1>
-          <p className="text-2xl md:text-3xl font-bold mb-3 text-pink-700">Page Not Found</p>
-          <p className="text-slate-700 mb-8 text-lg">
-            Oops! The page you&apos;re looking for doesn&apos;t exist. Let&apos;s get you back on track.
+
+      <main className="relative z-10 flex w-full flex-1 items-center justify-center px-4 pb-12 pt-28 sm:px-6 sm:pb-16 sm:pt-32">
+        <section className="glass-surface-strong w-full max-w-2xl rounded-[2rem] px-6 py-10 text-center sm:px-12 sm:py-14">
+          <span className="eyebrow eyebrow-green"><HeartHandshake className="mr-2 size-3.5" aria-hidden="true" />A little detour</span>
+          <h1 className="editorial-heading mt-6 text-[5.5rem] leading-[0.9] text-pink-800 sm:text-[7rem]">404</h1>
+          <h2 className="editorial-heading mt-4 text-3xl text-slate-900 sm:text-4xl">This page couldn&apos;t be found.</h2>
+          <p className="mx-auto mt-4 max-w-lg text-sm leading-6 text-slate-700 sm:text-base sm:leading-7">
+            The link may be out of date, or the page may have moved. You can head home or start a conversation with Lilly.
           </p>
-          
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button asChild size="lg">
-              <Link href="/">Back to Home</Link>
+
+          <div className="mx-auto mt-8 flex w-full max-w-md flex-col justify-center gap-3 sm:flex-row">
+            <Button asChild size="lg" className="w-full sm:w-auto">
+              <Link href="/"><ArrowLeft aria-hidden="true" />Back to Home</Link>
             </Button>
-            <Button asChild size="lg" variant="outline">
-              <Link href="/chat">Start Chatting</Link>
+            <Button asChild size="lg" variant="outline" className="w-full sm:w-auto">
+              <Link href="/chat"><MessageCircle aria-hidden="true" />Start Chatting</Link>
             </Button>
           </div>
-        </div>
-      </div>
-      
+        </section>
+      </main>
+
       <Footer />
     </div>
   );

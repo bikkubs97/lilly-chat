@@ -116,7 +116,7 @@ export default function Header() {
                 <Link href={'/'}>
                     <div className="flex items-center gap-2">
                         <HeartHandshake className="w-6 h-6 text-pink-700" />
-                        <h1 className="text-xl font-bold tracking-[-0.03em] text-slate-900">Lilly.online</h1>
+                        <span className="text-xl font-bold tracking-[-0.03em] text-slate-900">Lilly.online</span>
                     </div>
                 </Link>
                 {/* Desktop Nav */}

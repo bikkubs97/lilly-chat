@@ -1,9 +1,13 @@
-"use client";
-
-import React from "react";
+import type { Metadata } from "next";
 import Header from "../_partials/header";
 import Footer from "../_partials/footer";
 import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "Privacy Policy",
+  description: "Learn how Lilly handles account details, private conversations, journal entries, and mood data.",
+  alternates: { canonical: "/privacy" },
+};
 import LillyFlowerScatter from "@/components/illustrations/lilly-flower-scatter";
 
 export default function PrivacyPage() {

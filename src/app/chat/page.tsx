@@ -137,6 +137,7 @@ export default function ChatPage() {
   async function handleSendMessage(messageText?: string) {
     const trimmed = (messageText ?? input).trim();
     if (!trimmed || isThinking) return;
+    const shouldAutoPlay = messageText !== undefined;
 
     const newMessages: Message[] = [...messages, { role: "user", content: trimmed }];
     setMessages(newMessages);
@@ -169,7 +170,7 @@ export default function ChatPage() {
           if (current?.role === "assistant") updated[assistantIndex] = { ...current, content: current.content + text };
           return updated;
         });
-        queueSpeechChunk(text, assistantIndex);
+        if (shouldAutoPlay) queueSpeechChunk(text, assistantIndex);
       }
 
       function handleStreamEvent(line: string) {

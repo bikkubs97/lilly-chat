@@ -4,13 +4,15 @@ import React from "react";
 import Header from "../_partials/header";
 import Footer from "../_partials/footer";
 import Link from "next/link";
+import LillyFlowerScatter from "@/components/illustrations/lilly-flower-scatter";
 
 export default function PrivacyPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-white via-emerald-50 to-white text-slate-900 flex flex-col">
       <Header />
       
-      <main className="flex-1 max-w-4xl mx-auto px-6 pt-24 pb-14">
+      <main className="floral-page flex-1 max-w-4xl mx-auto px-6 pt-24 pb-14">
+        <LillyFlowerScatter />
         <div className="mb-8">
           <h1 className="text-4xl font-bold mb-2">Privacy Policy</h1>
           <p className="text-slate-600">Last updated: June 22, 2026</p>

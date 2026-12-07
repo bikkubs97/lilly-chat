@@ -5,11 +5,13 @@ import { Button } from "@/components/ui/button";
 import { HeartHandshake } from "lucide-react";
 import Header from "./_partials/header";
 import Footer from "./_partials/footer";
+import LillyFlowerScatter from "@/components/illustrations/lilly-flower-scatter";
 
 export default function NotFound() {
   return (
-    <div className="flex flex-col min-h-screen bg-gradient-to-br from-white via-emerald-50 to-white text-slate-900">
+    <div className="floral-page isolate relative flex flex-col min-h-screen bg-gradient-to-br from-white via-emerald-50 to-white text-slate-900">
       <Header />
+      <LillyFlowerScatter />
       
       <div className="flex-1 flex items-center justify-center px-6">
         <div className="text-center max-w-2xl">

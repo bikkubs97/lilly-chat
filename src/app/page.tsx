@@ -20,7 +20,7 @@ export default function Homepage() {
   }, []);
 
   return (
-    <main className="app-background isolate relative min-h-screen overflow-hidden text-slate-900">
+    <main className="app-background floral-page isolate relative min-h-screen overflow-hidden text-slate-900">
       <Header />
       <LillyFlowerScatter />
 
@@ -38,7 +38,7 @@ export default function Homepage() {
             />
           </h1>
 
-          <p className="lilly-wordmark -mt-3 text-[1.05rem] font-medium tracking-[-0.02em] text-slate-900 sm:text-[1.3125rem] md:text-[1.575rem] lg:pl-[0.12em]">
+          <p className="lilly-wordmark -mt-3 text-[1.35rem] font-medium tracking-[-0.02em] text-slate-900 sm:text-[1.5rem] md:text-[1.75rem] lg:pl-[0.12em]">
             Lilly is{" "}
             <FlipWords words={["Safe...", "Secure...", "Friendly...", "Anonymous...", "Understanding..."]} duration={3000} letterDelay={0.05} wordDelay={0.1} />
           </p>

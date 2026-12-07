@@ -3,11 +3,13 @@ import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Header from "../../_partials/header";
 import Footer from "../../_partials/footer";
+import LillyFlowerScatter from "@/components/illustrations/lilly-flower-scatter";
 
 export default function SupportSuccessPage() {
   return (
-    <main className="flex min-h-screen flex-col bg-gradient-to-br from-white via-emerald-50 to-white text-slate-900">
+    <main className="floral-page flex min-h-screen flex-col bg-gradient-to-br from-white via-emerald-50 to-white text-slate-900">
       <Header />
+      <LillyFlowerScatter />
 
       <section className="flex flex-1 items-center justify-center px-4 py-24">
         <div className="w-full max-w-lg rounded-3xl border border-emerald-200 bg-white p-8 text-center shadow-xl shadow-emerald-950/10">

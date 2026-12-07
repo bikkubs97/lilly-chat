@@ -6,6 +6,7 @@ import Footer from "../_partials/footer";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import ScrollReveal from "@/components/ui/scroll-reveal";
+import LillyFlowerScatter from "@/components/illustrations/lilly-flower-scatter";
 
 interface JournalEntry {
   _id?: string;
@@ -94,7 +95,8 @@ export default function JournalPage() {
   return (
     <div className="app-background flex min-h-screen flex-col text-slate-900">
       <Header />
-      <main className="mx-auto flex-1 w-full max-w-7xl px-6 pb-14 pt-24">
+      <main className="floral-page mx-auto flex-1 w-full max-w-7xl px-6 pb-14 pt-24">
+        <LillyFlowerScatter />
         <div className="flex items-center justify-between gap-4 mb-8">
       <div>
   <h1 className="text-3xl font-bold">Journal</h1>

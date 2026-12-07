@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import Header from "../_partials/header";
 import Footer from "../_partials/footer";
+import LillyFlowerScatter from "@/components/illustrations/lilly-flower-scatter";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -52,8 +53,9 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-white via-emerald-50 to-white text-slate-900 flex flex-col">
+    <main className="floral-page min-h-screen bg-gradient-to-br from-white via-emerald-50 to-white text-slate-900 flex flex-col">
       <Header />
+      <LillyFlowerScatter />
 
       <section className="flex-1 flex items-center justify-center px-4 py-12">
         <form

@@ -12,6 +12,10 @@ body{
   letter-spacing: -0.01em;
 }
 
+button:not(:disabled) {
+  cursor: pointer;
+}
+
 ::selection {
   color: #173521;
   background: rgb(231 166 188 / 0.45);
@@ -328,6 +332,16 @@ html {
     inset: 0;
     overflow: hidden;
     pointer-events: none;
+  }
+
+  .floral-page {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .floral-page > :not(.lilly-flower-scatter):not(header):not([class*="fixed"]) {
+    position: relative;
+    z-index: 1;
   }
 
   .hero-edge-glow {

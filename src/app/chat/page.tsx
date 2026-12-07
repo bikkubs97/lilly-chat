@@ -6,6 +6,7 @@ import { LoaderCircle, LockKeyhole, Mic, Pause, Send, Square, Volume2, Plus, Tra
 import Header from "../_partials/header";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import LillyFlowerScatter from "@/components/illustrations/lilly-flower-scatter";
 
 interface Message {
   role: "assistant" | "user" | "system";
@@ -404,12 +405,25 @@ export default function ChatPage() {
   }
 
   return (
-    <div className="app-background flex min-h-screen flex-col pt-24 text-slate-800">
+    <div className="app-background isolate relative flex h-svh flex-col overflow-hidden pt-24 text-slate-800">
       <Header />
+      <LillyFlowerScatter />
 
-     
+      <div className="fixed inset-x-0 top-[4.75rem] z-40 px-4 sm:px-6">
+        <div className="glass-surface mx-auto flex max-w-4xl flex-wrap items-center justify-center gap-3 rounded-3xl p-3 sm:justify-between sm:p-4">
+          <div className="flex w-full flex-wrap items-center justify-center gap-3 text-center">
+            <span className="rounded-full bg-emerald-50 px-4 py-2 text-sm font-semibold text-slate-900">Chat with Lilly</span>
+            <Button type="button" size="sm" variant="secondary" onClick={toggleVoiceMode} className="whitespace-nowrap">
+              <Mic className="size-4" aria-hidden="true" />
+              {isVoiceMode ? "Text chat" : "Voice chat"}
+            </Button>
+            <span className="inline-flex items-center gap-1.5 text-sm text-slate-700"><LockKeyhole className="size-3.5 text-pink-700" />Your conversation stays private.</span>
+            {contextStatus && <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs text-emerald-800">{contextStatus}</span>}
+          </div>
+        </div>
+      </div>
 
-      <div className="flex-1 overflow-y-auto px-4 py-6 pb-32 sm:px-6">
+      <div className="relative z-10 min-h-0 flex-1 overflow-y-auto px-4 pb-32 pt-[7.75rem] sm:px-6 sm:pt-[5.75rem]">
         <div className="mx-auto w-full max-w-4xl">
           {isVoiceMode ? (
             <section className="glass-surface-strong flex min-h-[55vh] flex-col items-center justify-center rounded-3xl px-6 py-12 text-center">
@@ -444,16 +458,8 @@ export default function ChatPage() {
                   )}
                 </div>
               )}
-              {!isAuthenticated && <p className="mb-5 rounded-2xl border border-emerald-900/10 bg-emerald-50 px-4 py-3 text-xs text-slate-700">Guest chats stay in this browser. <a href="/login" className="font-medium text-pink-700 underline underline-offset-2">Sign in</a> to save and revisit your chat history.</p>}
+              {!isAuthenticated && <p className="mx-auto mb-5 max-w-2xl rounded-2xl border border-emerald-900/10 bg-emerald-50 px-4 py-3 text-center text-xs text-slate-700">Guest chats stay in this browser. <a href="/login" className="font-medium text-pink-700 underline underline-offset-2">Sign in</a> to save and revisit your chat history.</p>}
               <section className="space-y-5">
-                <div className="glass-surface flex flex-col gap-3 rounded-3xl p-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="rounded-full bg-emerald-50 px-4 py-2 text-sm font-semibold text-slate-900">Chat with Lilly</span>
-                    <span className="inline-flex items-center gap-1.5 text-sm text-pink-800"><Mic className="size-3.5" />Voice chat available</span>
-                    <span className="inline-flex items-center gap-1.5 text-sm text-slate-700"><LockKeyhole className="size-3.5 text-pink-700" />Your conversation stays private.</span>
-                    {contextStatus && <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs text-emerald-800">{contextStatus}</span>}
-                  </div>
-                </div>
                 {messages.map((msg, index) => {
                   if (msg.role === "system" || (msg.role === "assistant" && !msg.content.trim())) return null;
                   return (
@@ -478,14 +484,14 @@ export default function ChatPage() {
         </div>
       </div>
 
-      <div className="fixed bottom-0 left-0 right-0 z-20 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-6">
-        <div className="glass-surface-strong mx-auto flex max-w-4xl items-end gap-3 rounded-3xl p-2">
+      <div className="fixed bottom-0 left-0 right-0 z-20 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-5 sm:px-6">
+        <div className="glass-surface-strong mx-auto flex max-w-4xl items-end gap-2 rounded-[1.75rem] border border-emerald-900/10 p-2.5 shadow-lg shadow-emerald-950/5 sm:gap-3">
         {isVoiceMode ? (
-          <div className="flex min-h-[48px] flex-1 items-center rounded-2xl px-4 text-sm text-slate-700">
+          <div className="flex min-h-[52px] flex-1 items-center rounded-2xl px-4 text-sm text-slate-700">
             {isRecording ? "Voice chat is active" : "Ready when you are"}
           </div>
         ) : isRecording ? (
-          <div className="flex min-h-[48px] flex-1 items-center gap-3 rounded-2xl border border-pink-200 bg-pink-50 px-4 py-3" role="status" aria-label="Recording voice message">
+          <div className="flex min-h-[52px] flex-1 items-center gap-3 rounded-2xl border border-pink-200 bg-pink-50 px-4 py-3" role="status" aria-label="Recording voice message">
             <span className="relative flex size-2.5 shrink-0">
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-pink-300 opacity-60" />
               <span className="relative inline-flex size-2.5 rounded-full bg-pink-500" />
@@ -508,7 +514,7 @@ export default function ChatPage() {
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyPress}
             placeholder="Share what’s on your mind…"
-            className="min-h-[48px] max-h-[150px] flex-1 resize-none rounded-2xl border border-emerald-900/10 bg-white/45 px-4 py-3 text-slate-800 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-300/80"
+            className="min-h-[52px] max-h-[150px] flex-1 resize-none rounded-2xl border border-emerald-900/10 bg-white/75 px-4 py-3.5 text-slate-800 placeholder:text-slate-500 transition focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100/70"
           />
         )}
         <Button
@@ -517,22 +523,21 @@ export default function ChatPage() {
           disabled={isThinking || isTranscribing}
           aria-label={isRecording ? "Stop recording" : "Start voice chat"}
           size="icon"
-          className={`self-center ${isRecording ? "bg-pink-600 text-white hover:bg-pink-700" : ""}`}
+          variant="secondary"
+          className={`h-12 w-12 self-center rounded-2xl ${isRecording ? "border-pink-400 bg-pink-600 text-white hover:bg-pink-700" : ""}`}
         >
-          {isTranscribing ? <LoaderCircle className="animate-spin" size={21} /> : isRecording ? <Square size={19} fill="currentColor" /> : <Mic size={21} />}
+          {isTranscribing ? <LoaderCircle className="size-5 animate-spin" /> : isRecording ? <Square className="size-4" fill="currentColor" /> : <Mic className="size-5" />}
         </Button>
         {!isVoiceMode && <Button
           onClick={() => void handleSendMessage()}
           disabled={!input.trim() || isThinking}
           aria-label="Send message"
           size="icon"
-          className="self-center"
+          className="h-12 w-12 self-center rounded-2xl shadow-md shadow-emerald-900/15 sm:w-auto sm:px-4"
         >
-          <Send size={22} />
+          <Send className="size-4" aria-hidden="true" />
+          <span className="hidden sm:inline">Send</span>
         </Button>}
-        <Button type="button" variant="secondary" onClick={toggleVoiceMode} className="self-center whitespace-nowrap">
-          {isVoiceMode ? "Text chat" : "Voice chat"}
-        </Button>
         </div>
         {(isTranscribing || voiceError) && (
           <p className={`mx-auto mt-2 max-w-4xl px-3 text-xs ${voiceError ? "text-rose-800" : "text-pink-800"}`} role={voiceError ? "alert" : "status"}>

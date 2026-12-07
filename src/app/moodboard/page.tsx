@@ -6,6 +6,7 @@ import Footer from "../_partials/footer";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import ScrollReveal from "@/components/ui/scroll-reveal";
+import LillyFlowerScatter from "@/components/illustrations/lilly-flower-scatter";
 
 interface MoodEntry {
   _id?: string;
@@ -163,7 +164,8 @@ export default function MoodboardPage() {
     <div className="app-background flex min-h-screen flex-col text-slate-900">
       <Header />
 
-      <main className="flex-1 max-w-7xl mx-auto w-full px-4 py-24 sm:px-8">
+      <main className="floral-page flex-1 max-w-7xl mx-auto w-full px-4 py-24 sm:px-8">
+        <LillyFlowerScatter />
         <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
             <h1 className="text-4xl font-bold tracking-tight">{nickname}&apos;s Moodboard</h1>

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import Header from "../_partials/header";
 import Footer from "../_partials/footer";
+import LillyFlowerScatter from "@/components/illustrations/lilly-flower-scatter";
 
 function ResetPasswordForm() {
   const router = useRouter();
@@ -123,8 +124,9 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <main className="min-h-screen bg-gradient-to-br from-white via-emerald-50 to-white text-slate-900 flex flex-col">
+    <main className="floral-page min-h-screen bg-gradient-to-br from-white via-emerald-50 to-white text-slate-900 flex flex-col">
       <Header />
+      <LillyFlowerScatter />
 
       <section className="flex-1 flex items-center justify-center px-4 py-12">
         <Suspense

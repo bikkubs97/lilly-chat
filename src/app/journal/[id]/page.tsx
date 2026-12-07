@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import Header from "../../_partials/header";
 import Footer from "../../_partials/footer";
 import { Button } from "@/components/ui/button";
+import LillyFlowerScatter from "@/components/illustrations/lilly-flower-scatter";
 
 interface JournalEntry {
   _id: string;
@@ -44,7 +45,8 @@ export default function JournalEntryPage() {
   return (
     <div className="flex min-h-screen flex-col bg-gradient-to-br from-white via-emerald-50 to-white text-slate-900">
       <Header />
-      <main className="mx-auto flex-1 w-full max-w-6xl px-6 pb-14 pt-24">
+      <main className="floral-page mx-auto flex-1 w-full max-w-6xl px-6 pb-14 pt-24">
+        <LillyFlowerScatter />
         <Button asChild variant="secondary" size="sm">
           <Link href="/journal">← Back to Journal</Link>
         </Button>

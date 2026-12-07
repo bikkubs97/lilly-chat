@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import Header from "../_partials/header";
 import Footer from "../_partials/footer";
+import LillyFlowerScatter from "@/components/illustrations/lilly-flower-scatter";
 
 function LoginPage() {
   const router = useRouter();
@@ -59,7 +60,8 @@ function LoginPage() {
     <div className="app-background flex min-h-dvh flex-col text-slate-900">
       <Header />
 
-      <main className="flex flex-1 items-center justify-center px-4 pb-10 pt-28 sm:px-6 sm:py-16">
+      <main className="floral-page flex flex-1 items-center justify-center px-4 pb-10 pt-28 sm:px-6 sm:py-16">
+        <LillyFlowerScatter />
         <form
           onSubmit={handleLogin}
           className="w-full max-w-md space-y-5 rounded-3xl border border-emerald-200 bg-white p-5 shadow-xl shadow-emerald-950/10 sm:space-y-6 sm:p-8"

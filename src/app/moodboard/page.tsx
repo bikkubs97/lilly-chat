@@ -202,7 +202,7 @@ export default function MoodboardPage() {
               Visualize your mood trends and session notes over time. Colored moods highlight the emotional tone at a glance.
             </p>
           </div>
-          <Button asChild className="self-end md:self-auto">
+          <Button asChild size="sm" variant="secondary" className="self-end rounded-2xl md:self-auto">
             <Link href="/chat">Back to Chat</Link>
           </Button>
         </div>}

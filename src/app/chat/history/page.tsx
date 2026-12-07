@@ -155,7 +155,7 @@ export default function ChatHistoryPage() {
         )}
 
         <div className="relative z-10 mt-8 flex justify-end">
-          <Button asChild variant="secondary" className="rounded-2xl"><Link href="/chat"><ArrowLeft className="size-4" aria-hidden="true" /> Back to chat</Link></Button>
+          <Button asChild size="sm" variant="secondary" className="rounded-2xl"><Link href="/chat"><ArrowLeft className="size-4" aria-hidden="true" /> Back to chat</Link></Button>
         </div>
       </main>
       <Footer />

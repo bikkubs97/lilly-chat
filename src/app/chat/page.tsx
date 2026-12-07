@@ -418,25 +418,41 @@ export default function ChatPage() {
               <Mic className="size-4" aria-hidden="true" />
               {isVoiceMode ? "Text chat" : "Voice chat"}
             </Button>
-            <span className="inline-flex items-center gap-1.5 text-sm text-slate-700"><LockKeyhole className="size-3.5 text-pink-700" />Your conversation stays private.</span>
+            {voiceError && !isVoiceMode ? (
+              <span role="alert" className="max-w-full rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">{voiceError}</span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 text-sm text-slate-700"><LockKeyhole className="size-3.5 text-pink-700" />Your conversation stays private.</span>
+            )}
             {contextStatus && <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs text-emerald-800">{contextStatus}</span>}
           </div>
         </div>
       </div>
 
-      <div className="relative z-10 min-h-0 flex-1 overflow-y-auto px-4 pb-32 pt-[7.75rem] sm:px-6 sm:pt-[5.75rem]">
-        <div className="mx-auto w-full max-w-4xl">
+      <div className={`relative z-10 min-h-0 flex-1 overflow-y-auto px-4 pb-32 pt-[7.75rem] sm:px-6 sm:pt-[5.75rem] ${isVoiceMode ? "flex flex-col" : ""}`}>
+        <div className={`mx-auto w-full max-w-4xl ${isVoiceMode ? "flex flex-1 flex-col justify-center" : ""}`}>
           {isVoiceMode ? (
-            <section className="glass-surface-strong flex min-h-[55vh] flex-col items-center justify-center rounded-3xl px-6 py-12 text-center">
-              <div className="mb-8 flex h-24 items-center justify-center gap-2" aria-hidden="true">
+            <section className="glass-surface-strong sticky top-[10.5rem] flex min-h-0 flex-col items-center justify-center rounded-3xl px-5 py-6 text-center sm:static sm:min-h-[55vh] sm:px-6 sm:py-12">
+              <div className="mb-4 flex h-[4.5rem] items-center justify-center gap-2 sm:mb-8 sm:h-24" aria-hidden="true">
                 {[24, 42, 62, 34, 72, 46, 28, 56, 36, 66, 30, 48, 22].map((height, index) => (
-                  <span key={index} className="voice-wave-bar w-1.5 rounded-full bg-gradient-to-b from-pink-300 to-emerald-500" style={{ height: `${height}px`, animationDelay: `${index * -0.09}s` }} />
+                  <span key={index} className={`${isRecording || playingMessageIndex !== null ? "voice-wave-bar" : ""} w-1.5 rounded-full bg-gradient-to-b from-pink-300 to-emerald-500`} style={{ height: `${height}px`, animationDelay: `${index * -0.09}s` }} />
                 ))}
               </div>
-              <h1 className="text-2xl font-semibold text-slate-900">{isRecording ? "Lilly is listening" : isTranscribing ? "Lilly is understanding" : isThinking ? "Lilly is thinking" : playingMessageIndex !== null ? "Lilly is speaking" : "Lilly is listening"}</h1>
+              <h1 className="text-2xl font-semibold text-slate-900">{isRecording ? "Lilly is listening" : isTranscribing || isThinking ? "Lilly is understanding" : playingMessageIndex !== null ? "Lilly is speaking" : "Lilly is here!"}</h1>
               <p className="mt-3 max-w-sm text-sm leading-6 text-slate-700">
                 {isRecording ? "Share what’s on your mind, then tap the microphone to send." : isTranscribing ? "Give me a moment to understand your voice note." : isThinking ? "I’ll be with you in just a moment." : playingMessageIndex !== null ? "You can pause the reply or continue when you’re ready." : "Tap the microphone below whenever you’re ready to talk."}
               </p>
+              <Button
+                type="button"
+                onClick={toggleRecording}
+                disabled={isThinking || isTranscribing}
+                aria-label={isRecording ? "Stop recording" : "Start voice chat"}
+                size="icon"
+                variant="secondary"
+                className={`mt-3 size-14 rounded-full border-pink-300 shadow-lg shadow-pink-900/10 hover:ring-4 hover:ring-pink-100 sm:mt-5 sm:size-16 ${isRecording ? "border-pink-500 bg-pink-600 text-white hover:bg-pink-700" : "bg-pink-50 text-pink-800 hover:bg-pink-100"}`}
+              >
+                {isTranscribing ? <LoaderCircle className="size-6 animate-spin" /> : isRecording ? <Square className="size-5" fill="currentColor" /> : <Mic className="size-6" />}
+              </Button>
+              {voiceError && <p className="mt-3 text-sm text-rose-800" role="alert">{voiceError}</p>}
               <p className="mt-5 text-xs text-slate-600">Your messages are still saved in this conversation. Switch to text chat anytime to read them.</p>
             </section>
           ) : (
@@ -485,8 +501,15 @@ export default function ChatPage() {
         </div>
       </div>
 
-      <div className="fixed bottom-0 left-0 right-0 z-20 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-5 sm:px-6">
-        <div className="glass-surface-strong mx-auto flex max-w-4xl items-end gap-2 rounded-[1.75rem] border border-emerald-900/10 p-2.5 shadow-lg shadow-emerald-950/5 sm:gap-3">
+      {isVoiceMode && <div className="fixed bottom-0 left-0 right-0 z-20 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-5 sm:px-6">
+        <div className="glass-surface-strong mx-auto flex max-w-4xl justify-center rounded-[1.75rem] border border-emerald-900/10 p-2.5 shadow-lg shadow-emerald-950/5">
+          <Button type="button" variant="secondary" onClick={toggleVoiceMode} className="min-h-12 rounded-2xl px-6">
+            Back to text chat
+          </Button>
+        </div>
+      </div>}
+      {!isVoiceMode && <div className="fixed bottom-0 left-0 right-0 z-20 px-0 pb-[env(safe-area-inset-bottom)] pt-2 sm:px-6 sm:pb-4 sm:pt-5">
+        <div className="glass-surface-strong mx-auto flex max-w-4xl items-end gap-2 rounded-t-[1.75rem] rounded-b-none border border-emerald-900/10 p-2.5 shadow-lg shadow-emerald-950/5 sm:gap-3 sm:rounded-[1.75rem]">
         {isVoiceMode ? (
           <div className="flex min-h-[52px] flex-1 items-center rounded-2xl px-4 text-sm text-slate-700">
             {isRecording ? "Voice chat is active" : "Ready when you are"}
@@ -540,12 +563,12 @@ export default function ChatPage() {
           <span className="hidden sm:inline">Send</span>
         </Button>}
         </div>
-        {(isTranscribing || voiceError) && (
-          <p className={`mx-auto mt-2 max-w-4xl px-3 text-xs ${voiceError ? "text-rose-800" : "text-pink-800"}`} role={voiceError ? "alert" : "status"}>
-            {voiceError || "Lilly is listening…"}
+        {isTranscribing && (
+          <p className="mx-auto mt-2 max-w-4xl px-3 text-xs text-pink-800" role="status">
+            Lilly is listening…
           </p>
         )}
-      </div>
+      </div>}
     </div>
   );
 }

@@ -120,17 +120,16 @@ export default function Header() {
                         <Link href="/journal" aria-current={isActive("/journal") ? "page" : undefined} className={desktopLinkClass("/journal")}>Journal</Link>
                         <Link href="/moodboard" aria-current={isActive("/moodboard") ? "page" : undefined} className={desktopLinkClass("/moodboard")}>Moodboard</Link>
                         {nickname ? (
-                            <span title={nickname} className={`${desktopLinkClass("/signup")} w-24 justify-center gap-1.5`}>
+                            <button type="button" title={`Log out ${nickname}`} aria-label={`Log out ${nickname}`} onClick={handleLogout} className={`${desktopLinkClass("/login")} w-40 justify-center gap-2`}>
                                 <UserIcon className="size-3.5 shrink-0 text-pink-700" aria-hidden="true" />
-                                <span className="truncate">{nickname}</span>
-                            </span>
+                                <span className="max-w-12 truncate">{nickname}</span>
+                                <span className="border-l border-emerald-900/15 pl-2">Logout</span>
+                            </button>
                         ) : (
-                            <Link href="/signup" aria-current={isActive("/signup") ? "page" : undefined} className={`${desktopLinkClass("/signup")} w-24 justify-center`}>Sign Up</Link>
-                        )}
-                        {nickname ? (
-                            <button type="button" onClick={handleLogout} className={`${desktopLinkClass("/login")} w-16 justify-center`}>Logout</button>
-                        ) : (
-                            <Link href="/login" aria-current={isActive("/login") ? "page" : undefined} className={`${desktopLinkClass("/login")} w-16 justify-center`}>Login</Link>
+                            <>
+                                <Link href="/signup" aria-current={isActive("/signup") ? "page" : undefined} className={`${desktopLinkClass("/signup")} w-24 justify-center`}>Sign Up</Link>
+                                <Link href="/login" aria-current={isActive("/login") ? "page" : undefined} className={`${desktopLinkClass("/login")} w-16 justify-center`}>Login</Link>
+                            </>
                         )}
                     </div>
 
@@ -158,16 +157,15 @@ export default function Header() {
                         <Link href="/journal" onClick={closeMenu} className={mobileLinkClass("/journal")}>Journal</Link>
                         <Link href="/moodboard" onClick={closeMenu} className={mobileLinkClass("/moodboard")}>Moodboard</Link>
                         {nickname ? (
-                            <span title={nickname} className={`${mobileLinkClass("/signup")} flex items-center justify-center gap-2`}>
+                            <button type="button" title={`Log out ${nickname}`} aria-label={`Log out ${nickname}`} onClick={() => { void handleLogout(); closeMenu(); }} className="col-span-2 flex items-center justify-center gap-3 rounded-2xl border border-emerald-200/80 bg-white/75 px-5 py-3 text-center font-normal text-slate-800 transition-colors hover:border-pink-300 hover:bg-pink-50 hover:ring-1 hover:ring-pink-300">
                                 <UserIcon className="size-4 shrink-0 text-pink-700" aria-hidden="true" />
-                                <span className="truncate">{nickname}</span>
-                            </span>
+                                <span className="max-w-40 truncate">{nickname}</span>
+                                <span className="border-l border-emerald-900/15 pl-3">Logout</span>
+                            </button>
                         ) : (
                             <Link href="/signup" onClick={closeMenu} className={mobileLinkClass("/signup")}>Sign Up</Link>
                         )}
-                        {nickname ? (
-                            <button type="button" onClick={() => { void handleLogout(); closeMenu(); }} className={mobileLinkClass("/login")}>Logout</button>
-                        ) : (
+                        {!nickname && (
                             <Link href="/login" onClick={closeMenu} className={mobileLinkClass("/login")}>Login</Link>
                         )}
                     </div>

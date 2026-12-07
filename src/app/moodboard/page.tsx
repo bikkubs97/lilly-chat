@@ -74,6 +74,33 @@ function getSpecificMoodLabel(entry: MoodEntry) {
   return getMoodBadgeText(entry.mood);
 }
 
+function personalizeMoodNote(note: string) {
+  const verbForms: Record<string, string> = {
+    describes: "describe", reports: "report", mentions: "mention", shows: "show",
+    expresses: "express", shares: "share", states: "state", notes: "note",
+    struggles: "struggle", asks: "ask", discusses: "discuss", indicates: "indicate",
+    wants: "want", needs: "need", feels: "feel", seems: "seem", appears: "appear",
+    experiences: "experience", continues: "continue", finds: "find", believes: "believe",
+    thinks: "think",
+  };
+
+  return note
+    .replace(/\bthe user seems\b/gi, "You seem")
+    .replace(/\bthe user appears\b/gi, "You appear")
+    .replace(/\bthe user feels\b/gi, "You feel")
+    .replace(/\bthe user felt\b/gi, "You felt")
+    .replace(/\bthe user is\b/gi, "You are")
+    .replace(/\bthe user was\b/gi, "You were")
+    .replace(/\bthe user has\b/gi, "You have")
+    .replace(/\bthe user(?:'s|’s)\b/gi, "your")
+    .replace(/\bthe user\b/gi, "you")
+    .replace(/\buser\b/gi, "you")
+    .replace(/\btheir\b/gi, "your")
+    .replace(/\bthey\b/gi, "you")
+    .replace(/\bthem\b/gi, "you")
+    .replace(new RegExp(`\\byou (${Object.keys(verbForms).join("|")})\\b`, "gi"), (_match, verb: string) => `you ${verbForms[verb.toLowerCase()]}`);
+}
+
 function getLocalDateKey(date: string | Date) {
   const value = new Date(date);
   const year = value.getFullYear();
@@ -117,7 +144,7 @@ function getMonthDays(year: number, month: number) {
 export default function MoodboardPage() {
   const [entries, setEntries] = useState<MoodEntry[]>([]);
   const [message, setMessage] = useState<string>("");
-  const [nickname, setNickname] = useState<string>("You");
+  const [nickname, setNickname] = useState("Your");
   const [calendarMap, setCalendarMap] = useState<Record<string, MoodEntry[]>>({});
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [displayedMonth, setDisplayedMonth] = useState(() => new Date());
@@ -148,7 +175,7 @@ export default function MoodboardPage() {
     fetch("/api/session").then(async (response) => {
       if (!response.ok) { setIsAuthenticated(false); return; }
       const session = await response.json();
-      setNickname(session.nickname || "You");
+      setNickname(session.nickname || "Your");
       setIsAuthenticated(true);
       await fetchMoodboard();
     }).catch(() => setIsAuthenticated(false));
@@ -170,7 +197,7 @@ export default function MoodboardPage() {
         {isAuthenticated !== null && <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
             <span className="eyebrow">A gentle look back</span>
-            <h1 className="mt-3 text-4xl font-bold tracking-tight">{nickname}&apos;s Moodboard</h1>
+            <h1 className="mt-3 text-4xl font-bold tracking-tight">{nickname === "Your" ? "Your Moodboard" : `${nickname}${nickname.endsWith("s") ? "'" : "'s"} Moodboard`}</h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">
               Visualize your mood trends and session notes over time. Colored moods highlight the emotional tone at a glance.
             </p>
@@ -290,14 +317,14 @@ export default function MoodboardPage() {
                     <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                       <div>
                         <p className="text-sm uppercase tracking-[0.2em] text-slate-600">{new Date(entry.date).toLocaleDateString()}</p>
-                        <h2 className="text-2xl font-semibold text-slate-900">{nickname} felt <span className={getMoodClass(entry.mood)}>{getSpecificMoodLabel(entry)}</span></h2>
+                        <h2 className="text-2xl font-semibold text-slate-900">You felt <span className={getMoodClass(entry.mood)}>{getSpecificMoodLabel(entry).toLowerCase()}</span></h2>
                         <p className="mt-2 text-sm text-slate-700">Overall mood: {entry.mood}</p>
                       </div>
                       <div className="rounded-full bg-emerald-50/80 px-4 py-2 text-sm text-slate-800">
                         {new Date(entry.date).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                       </div>
                     </div>
-                    <p className="mt-4 text-slate-800 whitespace-pre-line">{entry.note}</p>
+                    <p className="mt-4 whitespace-pre-line text-slate-800">{personalizeMoodNote(entry.note)}</p>
                   </ScrollReveal>
                 ))
               )}

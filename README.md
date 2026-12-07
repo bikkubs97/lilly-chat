@@ -8,7 +8,7 @@ A full-stack web application providing empathetic AI chat support, private journ
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-3-38B2AC?logo=tailwind-css)
 ![MongoDB](https://img.shields.io/badge/MongoDB-Database-13AA52?logo=mongodb)
 
-**Live Demo**: [https://www.lillychat.live/](https://www.lillychat.live/)
+**Live Demo**: [https://lillychat.online](https://lillychat.online)
 
 ## 🌸 Features
 
@@ -75,7 +75,7 @@ JWT_SECRET=your_super_secret_jwt_key_here
 # AI
 OPENAI_API_KEY=sk-your-openai-api-key
 
-# App URL used in password reset emails
+# Public app URL used in password reset emails and Stripe redirects
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 
 # Gmail SMTP
@@ -93,6 +93,10 @@ STRIPE_SECRET_KEY=sk_test_your_stripe_secret_key
 
 For Gmail SMTP, use a Google App Password for `SMTP_PASS`. A normal Google
 account password will not work.
+
+For production, set `NEXT_PUBLIC_APP_URL` to `https://lillychat.online` in the
+hosting provider's environment settings. Keep all secrets server-side and use a
+strong, private `JWT_SECRET`; changing it invalidates existing login sessions.
 
 ### 4. Run Development Server
 
@@ -148,7 +152,9 @@ src/
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | POST | `/api/signup` | Create a new user account |
-| POST | `/api/login` | Authenticate and receive JWT |
+| POST | `/api/login` | Authenticate and set the session cookie |
+| GET | `/api/session` | Check the current login session |
+| DELETE | `/api/session` | Log out and clear the session cookie |
 | POST | `/api/forgot-password` | Email a password reset link |
 | POST | `/api/reset-password` | Set a new password using reset token |
 | POST | `/api/support/create-checkout-session` | Create Stripe Checkout session for test donations |
@@ -169,7 +175,10 @@ src/
 ## 🔐 Security
 
 - Passwords hashed with bcrypt
-- JWT tokens for stateless authentication
+- Login creates a JWT with a seven-day expiry, stored in the HTTP-only `lilly_session` cookie
+- The cookie uses `SameSite=Lax` and is marked `Secure` in production
+- There is no refresh-token endpoint or automatic session renewal; after the JWT expires, the user must log in again
+- Logging out clears the cookie; rotating `JWT_SECRET` invalidates all existing JWT sessions
 - HTTPS-ready deployment
 - MongoDB connection pooling
 - Environment variables for secrets

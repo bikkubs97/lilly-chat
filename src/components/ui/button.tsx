@@ -16,9 +16,9 @@ const buttonVariants = cva(
         outline:
           "border border-emerald-300 bg-white text-emerald-900 shadow-sm hover:-translate-y-0.5 hover:border-pink-300 hover:bg-pink-50 active:translate-y-0",
         secondary:
-          "border border-emerald-200 bg-white text-slate-800 shadow-sm hover:-translate-y-0.5 hover:border-pink-200 hover:bg-emerald-50 active:translate-y-0",
+          "border border-emerald-200 bg-white text-slate-800 shadow-sm hover:-translate-y-0.5 hover:border-pink-300 hover:bg-pink-50 active:translate-y-0",
         ghost:
-          "text-slate-700 hover:bg-emerald-50 hover:text-slate-900",
+          "text-slate-700 hover:bg-pink-50 hover:text-slate-900",
         link: "text-pink-800 underline-offset-4 hover:text-pink-700 hover:underline",
       },
       size: {

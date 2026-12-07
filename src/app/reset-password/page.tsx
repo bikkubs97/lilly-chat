@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import Header from "../_partials/header";
 import Footer from "../_partials/footer";
 import LillyFlowerScatter from "@/components/illustrations/lilly-flower-scatter";
+import LillyLoading from "@/components/illustrations/lilly-loading";
 
 function ResetPasswordForm() {
   const router = useRouter();
@@ -131,8 +132,8 @@ export default function ResetPasswordPage() {
       <section className="flex-1 flex items-center justify-center px-4 py-12">
         <Suspense
           fallback={
-            <div className="text-sm font-medium text-slate-800">
-              Loading reset form...
+            <div className="rounded-3xl border border-emerald-900/10 bg-white/75 p-8 shadow-sm">
+              <LillyLoading label="Loading reset form…" />
             </div>
           }
         >

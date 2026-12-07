@@ -7,6 +7,7 @@ import Header from "../_partials/header";
 import Footer from "../_partials/footer";
 import { Button } from "@/components/ui/button";
 import LillyFlowerScatter from "@/components/illustrations/lilly-flower-scatter";
+import LillyLoading from "@/components/illustrations/lilly-loading";
 
 function VerifyEmailCard() {
   const searchParams = useSearchParams();
@@ -81,8 +82,8 @@ export default function VerifyEmailPage() {
       <section className="flex flex-1 items-center justify-center px-4 py-12">
         <Suspense
           fallback={
-            <div className="text-sm font-medium text-slate-800">
-              Loading verification...
+            <div className="rounded-3xl border border-emerald-900/10 bg-white/75 p-8 shadow-sm">
+              <LillyLoading label="Loading verification…" />
             </div>
           }
         >

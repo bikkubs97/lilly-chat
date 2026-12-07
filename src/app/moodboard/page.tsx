@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import ScrollReveal from "@/components/ui/scroll-reveal";
 import LillyFlowerScatter from "@/components/illustrations/lilly-flower-scatter";
+import LillyLoading from "@/components/illustrations/lilly-loading";
 
 interface MoodEntry {
   _id?: string;
@@ -166,40 +167,46 @@ export default function MoodboardPage() {
 
       <main className="floral-page flex-1 max-w-7xl mx-auto w-full px-4 py-24 sm:px-8">
         <LillyFlowerScatter />
-        <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        {isAuthenticated !== null && <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
-            <h1 className="text-4xl font-bold tracking-tight">{nickname}&apos;s Moodboard</h1>
-            <p className="mt-2 max-w-2xl text-sm text-slate-600">
+            <span className="eyebrow">A gentle look back</span>
+            <h1 className="mt-3 text-4xl font-bold tracking-tight">{nickname}&apos;s Moodboard</h1>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">
               Visualize your mood trends and session notes over time. Colored moods highlight the emotional tone at a glance.
             </p>
           </div>
           <Button asChild>
             <Link href="/chat">Back to Chat</Link>
           </Button>
-        </div>
+        </div>}
 
         {message && (
           <div className="mb-6 rounded-3xl bg-emerald-50 p-4 text-sm text-slate-800">{message}</div>
         )}
 
         {isAuthenticated === false ? (
-          <ScrollReveal className="glass-surface-strong mb-10 rounded-4xl p-10 text-center">
-            <h2 className="text-3xl font-semibold text-slate-900 mb-4">Login required</h2>
-            <p className="mx-auto max-w-2xl text-sm text-slate-700 mb-8">
-              You should be logged in to use the mood tracker and save mood entries.
+          <ScrollReveal className="glass-surface-strong relative mb-10 overflow-hidden rounded-[2rem] px-6 py-10 text-center sm:px-12 sm:py-14">
+            <div className="pointer-events-none absolute -right-10 -top-12 size-48 rounded-full bg-pink-100/70 blur-3xl" aria-hidden="true" />
+            <div className="relative mx-auto max-w-2xl">
+              <span className="mx-auto mb-5 flex size-14 items-center justify-center rounded-full border border-pink-200 bg-pink-50 text-2xl text-pink-700 shadow-sm" aria-hidden="true">✿</span>
+              <span className="eyebrow">Your moods, privately</span>
+              <h2 className="mt-4 text-3xl font-semibold text-slate-900">Your mood story starts here</h2>
+              <p className="mx-auto mb-8 mt-3 max-w-xl text-sm leading-6 text-slate-700">
+                Sign in to see your mood calendar and saved check-ins. Your personal reflections stay in your account.
             </p>
-            <div className="flex flex-col sm:flex-row justify-center gap-4">
-              <Button asChild>
-                <Link href="/login">Login</Link>
-              </Button>
-              <Button asChild variant="secondary">
-                <Link href="/signup">Sign Up</Link>
-              </Button>
+              <div className="flex flex-col justify-center gap-3 sm:flex-row">
+                <Button asChild className="rounded-2xl px-7 shadow-md shadow-pink-900/10">
+                  <Link href="/login">Sign in</Link>
+                </Button>
+                <Button asChild variant="secondary" className="rounded-2xl px-7">
+                  <Link href="/signup">Create an account</Link>
+                </Button>
+              </div>
             </div>
           </ScrollReveal>
-        ) : (
+        ) : isAuthenticated === true ? (
           <>
-            <section className="glass-surface-strong mb-10 overflow-hidden rounded-4xl p-3 sm:p-6">
+            <section className="glass-surface-strong mb-10 overflow-hidden rounded-[2rem] p-4 sm:p-7">
               <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-2xl font-semibold">Mood Calendar</h2>
@@ -239,7 +246,7 @@ export default function MoodboardPage() {
                     return (
                       <div
                         key={`${cell.dateKey ?? 'empty'}-${index}`}
-                        className={`w-full min-w-0 h-[52px] sm:h-[120px] overflow-hidden rounded-xl border p-1 text-sm sm:rounded-2xl sm:p-3 ${cell.day ? "bg-emerald-50/80 border-emerald-900/10" : "bg-transparent border-transparent"}`}
+                        className={`w-full min-w-0 h-[52px] sm:h-[120px] overflow-hidden rounded-xl border p-1 text-sm transition-colors sm:rounded-2xl sm:p-3 ${cell.day ? "border-emerald-900/10 bg-white/75 hover:border-pink-300 hover:bg-pink-50/70" : "border-transparent bg-transparent"}`}
                       >
                         {cell.day ? (
                           <div className="flex h-full w-full min-w-0 flex-col justify-between overflow-hidden">
@@ -279,7 +286,7 @@ export default function MoodboardPage() {
                 </ScrollReveal>
               ) : (
                 entries.map((entry, index) => (
-                  <ScrollReveal key={entry._id ?? entry.date} delay={Math.min(index, 4) * 0.05} className="glass-surface rounded-3xl p-6">
+                  <ScrollReveal key={entry._id ?? entry.date} delay={Math.min(index, 4) * 0.05} className="glass-surface rounded-3xl p-6 transition-shadow duration-300 hover:shadow-lg hover:shadow-pink-900/[0.06] sm:p-7">
                     <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                       <div>
                         <p className="text-sm uppercase tracking-[0.2em] text-slate-600">{new Date(entry.date).toLocaleDateString()}</p>
@@ -296,6 +303,10 @@ export default function MoodboardPage() {
               )}
             </section>
           </>
+        ) : (
+          <div className="glass-surface-strong rounded-3xl p-8">
+            <LillyLoading label="Checking your sign-in…" />
+          </div>
         )}
       </main>
 

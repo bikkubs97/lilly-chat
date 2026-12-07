@@ -8,7 +8,7 @@ body{
   font-family: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
   font-optical-sizing: auto;
   font-style: normal;
-  background:#f8fbf8;
+  background:#faf8f2;
   letter-spacing: -0.01em;
 }
 
@@ -219,10 +219,14 @@ html {
 
 @layer utilities {
   .app-background {
-    background:
+    background-color: #faf8f2;
+    background-image:
+      url("/paper-grain.svg"),
       radial-gradient(circle at 50% -15%, rgb(139 183 148 / 0.18), transparent 34rem),
       radial-gradient(circle at 100% 45%, rgb(231 166 188 / 0.12), transparent 30rem),
-      linear-gradient(145deg, #ffffff 0%, #f5faf5 48%, #fbfdfb 100%);
+      linear-gradient(145deg, #fcfbf7 0%, #f6f3e9 48%, #fbfaf5 100%);
+    background-size: 180px 180px, auto, auto, auto;
+    background-repeat: repeat, no-repeat, no-repeat, no-repeat;
   }
 
   .glass-surface {
@@ -248,10 +252,25 @@ html {
   }
 
   .page-background {
-    background:
+    background-color: #faf8f2;
+    background-image:
+      url("/paper-grain.svg"),
       radial-gradient(circle at 8% 0%, rgb(139 183 148 / 0.15), transparent 28rem),
       radial-gradient(circle at 92% 32%, rgb(231 166 188 / 0.1), transparent 24rem),
-      linear-gradient(150deg, #ffffff 0%, #f5faf5 52%, #fbfdfb 100%);
+      linear-gradient(150deg, #fcfbf7 0%, #f6f3e9 52%, #fbfaf5 100%);
+    background-size: 180px 180px, auto, auto, auto;
+    background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+  }
+
+  [class*="from-white"][class*="via-emerald-50"] {
+    background-color: #faf8f2;
+    background-image:
+      url("/paper-grain.svg"),
+      radial-gradient(circle at 10% 0%, rgb(139 183 148 / 0.12), transparent 28rem),
+      radial-gradient(circle at 90% 36%, rgb(231 166 188 / 0.08), transparent 24rem),
+      linear-gradient(150deg, #fcfbf7 0%, #f6f3e9 52%, #fbfaf5 100%);
+    background-size: 180px 180px, auto, auto, auto;
+    background-repeat: repeat, no-repeat, no-repeat, no-repeat;
   }
 
   .content-card {
@@ -372,6 +391,11 @@ html {
   .lilly-flower-4 { animation-delay: 0.36s, -1s; }
   .lilly-flower-5 { animation-delay: 0.48s, -5s; }
 
+  .lilly-loading-flower {
+    transform-origin: 50% 88%;
+    animation: lily-loading-sway 1.8s ease-in-out infinite;
+  }
+
   @keyframes lily-fall {
     from { transform: translateY(-3rem) scale(0.78); }
     to { transform: translateY(0) scale(1); }
@@ -380,6 +404,11 @@ html {
   @keyframes lily-drift {
     0%, 100% { translate: 0 0; }
     50% { translate: 0 -6px; }
+  }
+
+  @keyframes lily-loading-sway {
+    0%, 100% { transform: rotate(-7deg) translateY(0); }
+    50% { transform: rotate(7deg) translateY(-5px); }
   }
 }
 
@@ -391,10 +420,14 @@ html {
 
 .dark .app-background,
 .dark .page-background {
-  background:
+  background-color: #101712;
+  background-image:
+    url("/paper-grain.svg"),
     radial-gradient(circle at 50% -15%, rgb(91 137 99 / 0.16), transparent 34rem),
     radial-gradient(circle at 100% 45%, rgb(190 112 140 / 0.1), transparent 30rem),
     linear-gradient(145deg, #101712 0%, #151e18 52%, #101712 100%);
+  background-size: 180px 180px, auto, auto, auto;
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat;
 }
 
 .dark .glass-surface,
@@ -451,8 +484,9 @@ html {
 .dark header nav button:hover,
 .dark header nav a:focus-visible,
 .dark header nav button:focus-visible {
-  background-color: #eaf3eb !important;
+  background-color: #f8e9ee !important;
   color: #17251b !important;
+  box-shadow: inset 0 0 0 1px rgb(209 140 164 / 0.72);
 }
 
 .dark [class~="bg-white"],
@@ -479,7 +513,10 @@ html {
 }
 
 .dark [class*="from-white"][class*="via-emerald-50"] {
-  background-image: linear-gradient(145deg, #101712, #17231a 52%, #101712) !important;
+  background-color: #101712 !important;
+  background-image: url("/paper-grain.svg"), linear-gradient(145deg, #101712, #17231a 52%, #101712) !important;
+  background-size: 180px 180px, auto !important;
+  background-repeat: repeat, no-repeat !important;
 }
 
 .dark [class*="border-emerald-"],

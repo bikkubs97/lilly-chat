@@ -7,6 +7,7 @@ import Header from "../../_partials/header";
 import Footer from "../../_partials/footer";
 import { Button } from "@/components/ui/button";
 import LillyFlowerScatter from "@/components/illustrations/lilly-flower-scatter";
+import LillyLoading from "@/components/illustrations/lilly-loading";
 
 interface JournalEntry {
   _id: string;
@@ -51,7 +52,11 @@ export default function JournalEntryPage() {
           <Link href="/journal">← Back to Journal</Link>
         </Button>
 
-        {message ? (
+        {message === "Loading journal entry…" ? (
+          <div className="glass-surface-strong mt-8 rounded-3xl p-8">
+            <LillyLoading label={message} />
+          </div>
+        ) : message ? (
           <div className="mt-8 rounded-3xl border border-emerald-200 bg-white p-8 text-slate-700">{message}</div>
         ) : entry ? (
           <article className="glass-surface-strong mt-8 rounded-3xl p-6 sm:p-10">

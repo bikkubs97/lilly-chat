@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import Header from "../_partials/header";
 import Footer from "../_partials/footer";
@@ -94,62 +95,51 @@ export default function SignupPage() {
       <Header />
       <LillyFlowerScatter />
 
-      <section className="flex-1 flex items-center justify-center px-4 py-12 mt-15">
+      <section className="relative z-10 flex flex-1 items-center justify-center px-4 pb-12 pt-28 sm:px-6 sm:pb-16">
         <form
           onSubmit={handleSubmit}
-          className="w-full max-w-md space-y-6 rounded-3xl border border-emerald-200 bg-white p-8 shadow-xl shadow-emerald-950/10"
+          className="glass-surface-strong w-full max-w-md space-y-5 rounded-[2rem] p-6 shadow-xl shadow-emerald-950/[0.08] sm:space-y-6 sm:p-9"
         >
-          <h1 className="text-3xl font-bold text-center text-slate-900">
-            Sign Up to Lilly
-          </h1>
+          <div className="text-center">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-pink-700">A gentle place to begin</p>
+            <h1 className="text-3xl font-bold text-slate-900">Create your account</h1>
+            <p className="mt-2 text-sm leading-6 text-slate-600">Save your journal, moodboard, and conversations in one private space.</p>
+          </div>
 
           {error && (
-            <p className="text-red-700 text-center font-medium">{error}</p>
+            <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-center text-sm font-medium text-red-800">{error}</p>
           )}
 
           {success && (
-            <p className="text-green-700 text-center font-medium">{success}</p>
+            <p role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-sm font-medium text-emerald-800">{success}</p>
           )}
 
-          <input
-            type="text"
-            placeholder="Nickname"
-            value={nickname}
-            onChange={(e) => setNickname(e.target.value)}
-            className="w-full rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-400"
-          />
+          <div className="space-y-4">
+            <label className="block space-y-2 text-sm font-medium text-slate-800">
+              <span>Nickname</span>
+              <input type="text" autoComplete="nickname" placeholder="How should Lilly address you?" value={nickname} onChange={(e) => setNickname(e.target.value)} className="min-h-12 w-full rounded-2xl border border-emerald-200/80 bg-white/75 px-4 py-3 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-pink-300" />
+            </label>
+            <label className="block space-y-2 text-sm font-medium text-slate-800">
+              <span>Email</span>
+              <input type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="min-h-12 w-full rounded-2xl border border-emerald-200/80 bg-white/75 px-4 py-3 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-pink-300" />
+            </label>
+            <label className="block space-y-2 text-sm font-medium text-slate-800">
+              <span>Password</span>
+              <input type="password" autoComplete="new-password" placeholder="Create a password" value={password} onChange={(e) => setPassword(e.target.value)} className="min-h-12 w-full rounded-2xl border border-emerald-200/80 bg-white/75 px-4 py-3 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-pink-300" />
+            </label>
+            <label className="block space-y-2 text-sm font-medium text-slate-800">
+              <span>Confirm password</span>
+              <input type="password" autoComplete="new-password" placeholder="Enter your password again" value={rePassword} onChange={(e) => setRePassword(e.target.value)} className="min-h-12 w-full rounded-2xl border border-emerald-200/80 bg-white/75 px-4 py-3 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-pink-300" />
+            </label>
+          </div>
 
-          <input
-            type="email"
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-400"
-          />
-
-          <input
-            type="password"
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-400"
-          />
-
-          <input
-            type="password"
-            placeholder="Re-enter Password"
-            value={rePassword}
-            onChange={(e) => setRePassword(e.target.value)}
-            className="w-full rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-400"
-          />
-
-          <Button
-            type="submit"
-            className="w-full"
-            size="lg"
-          >
+          <Button type="submit" className="w-full rounded-2xl shadow-md shadow-pink-900/10" size="lg">
             Sign Up
           </Button>
+
+          <p className="border-t border-emerald-900/10 pt-5 text-center text-sm text-slate-600">
+            Already have an account? <Link href="/login" className="font-semibold text-pink-700 underline decoration-pink-300 underline-offset-4 transition-colors hover:text-pink-900">Sign in</Link>
+          </p>
         </form>
       </section>
 

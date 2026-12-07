@@ -57,7 +57,7 @@ export default function Header() {
     useEffect(() => {
         localStorage.removeItem("token");
         const savedTheme = localStorage.getItem("lilly.theme");
-        const darkMode = savedTheme ? savedTheme === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const darkMode = savedTheme === "dark";
         document.documentElement.classList.toggle("dark", darkMode);
         setIsDarkMode(darkMode);
         fetch("/api/session").then((response) => response.ok ? response.json() : null)

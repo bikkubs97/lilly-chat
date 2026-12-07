@@ -455,7 +455,7 @@ export default function ChatPage() {
                   </div>
                 </div>
                 {messages.map((msg, index) => {
-                  if (msg.role === "system") return null;
+                  if (msg.role === "system" || (msg.role === "assistant" && !msg.content.trim())) return null;
                   return (
                     <div key={index} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
                       <div className={`max-w-[85%] rounded-3xl px-4 py-3 text-sm leading-6 sm:max-w-[75%] ${msg.role === "user" ? "rounded-br-md border border-emerald-200 bg-emerald-100 text-emerald-950 shadow-sm shadow-emerald-900/5" : "glass-surface rounded-bl-md text-slate-800"}`}>

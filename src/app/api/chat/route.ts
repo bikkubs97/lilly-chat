@@ -26,7 +26,7 @@ function cleanNickname(nickname?: string) {
 export async function POST(req: NextRequest) {
   if (!hasSafeRequestOrigin(req)) return NextResponse.json({ error: "Invalid request origin" }, { status: 403 });
   try {
-    const { messages, conversationId } = await req.json();
+    const { messages, message, conversationId } = await req.json();
     const token = getTokenFromRequest(req);
     const decoded = token ? verifyToken(token) : null;
     const clientIdentifier = getRequestIdentifier(req);
@@ -47,27 +47,40 @@ export async function POST(req: NextRequest) {
 
     const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
-    if (!messages || !Array.isArray(messages) || messages.length === 0 || messages.length > 20) {
-      return NextResponse.json({ error: "Invalid messages" }, { status: 400 });
-    }
-
-    const completeHistory = messages.reduce<{ role: "user" | "assistant"; content: string }[]>((accumulator, message) => {
-      if (!message || typeof message !== "object") {
+    let completeHistory: { role: "user" | "assistant"; content: string }[];
+    if (decoded) {
+      const submittedMessage = typeof message === "string"
+        ? message
+        : Array.isArray(messages)
+          ? [...messages].reverse().find((item) => item?.role === "user" && typeof item.content === "string")?.content
+          : "";
+      if (typeof submittedMessage !== "string" || !submittedMessage.trim() || submittedMessage.length > 4000) {
+        return NextResponse.json({ error: "A message of 4,000 characters or fewer is required." }, { status: 400 });
+      }
+      await connectToDatabase();
+      if (conversationId !== null && conversationId !== undefined) {
+        if (typeof conversationId !== "string" || !mongoose.isValidObjectId(conversationId)) {
+          return NextResponse.json({ error: "Invalid conversation." }, { status: 400 });
+        }
+        const conversation = await Conversation.findOne({ _id: conversationId, userId: decoded.userId }).select("messages").lean();
+        if (!conversation) return NextResponse.json({ error: "Conversation not found." }, { status: 404 });
+        completeHistory = (conversation.messages || []).map((item) => ({ role: item.role as "user" | "assistant", content: item.content }));
+      } else {
+        completeHistory = [];
+      }
+      completeHistory.push({ role: "user", content: submittedMessage.trim() });
+    } else {
+      if (!messages || !Array.isArray(messages) || messages.length === 0 || messages.length > 20) {
+        return NextResponse.json({ error: "Invalid messages" }, { status: 400 });
+      }
+      completeHistory = messages.reduce<{ role: "user" | "assistant"; content: string }[]>((accumulator, item) => {
+        if (!item || typeof item !== "object") return accumulator;
+        const role = item.role;
+        const content = typeof item.content === "string" ? item.content.trim() : "";
+        if ((role === "user" || role === "assistant") && content) accumulator.push({ role, content: content.slice(0, 4000) });
         return accumulator;
-      }
-
-      const role = message.role;
-      const content = typeof message.content === "string" ? message.content.trim() : "";
-
-      if ((role === "user" || role === "assistant") && content) {
-        accumulator.push({
-          role,
-          content: content.slice(0, 4000),
-        });
-      }
-
-      return accumulator;
-    }, []);
+      }, []);
+    }
 
     const conversationHistory = completeHistory.slice(-12);
 

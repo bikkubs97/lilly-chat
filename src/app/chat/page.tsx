@@ -83,10 +83,10 @@ export default function ChatPage() {
   useEffect(() => {
     const hasUserMessages = messages.some((message) => message.role === "user");
 
-    if (hasUserMessages) {
+    if (!isAuthenticated && hasUserMessages) {
       window.localStorage.setItem(CHAT_SESSION_STORAGE_KEY, JSON.stringify(messages));
     }
-  }, [messages]);
+  }, [isAuthenticated, messages]);
 
   useEffect(() => {
     async function initializeChat() {
@@ -104,10 +104,11 @@ export default function ChatPage() {
         }
 
         setIsAuthenticated(true);
+        window.localStorage.removeItem(CHAT_SESSION_STORAGE_KEY);
         const result = await fetch("/api/conversations", { cache: "no-store" });
         if (!result.ok) return;
         const data = await result.json();
-        const savedConversations = (data.conversations || []) as SavedConversation[];
+        const savedConversations = data.conversations || [];
         setConversationCount(data.total ?? savedConversations.length);
 
         const searchParams = new URLSearchParams(window.location.search);
@@ -115,8 +116,13 @@ export default function ChatPage() {
           startNewConversation();
         } else {
           const requestedId = searchParams.get("conversation");
-          const requestedConversation = savedConversations.find((item) => item._id === requestedId);
-          if (requestedConversation) openConversation(requestedConversation);
+          if (requestedId) {
+            const detailResponse = await fetch(`/api/conversations/${encodeURIComponent(requestedId)}`, { cache: "no-store" });
+            if (detailResponse.ok) {
+              const detail = await detailResponse.json();
+              if (detail.conversation) openConversation(detail.conversation as SavedConversation);
+            }
+          }
         }
       } catch {
         // Keep the guest chat available when session or history checks fail.
@@ -165,7 +171,9 @@ export default function ChatPage() {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: newMessages, conversationId: activeConversationId }),
+        body: JSON.stringify(isAuthenticated
+          ? { message: trimmed, conversationId: activeConversationId }
+          : { messages: newMessages }),
       });
 
       if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);

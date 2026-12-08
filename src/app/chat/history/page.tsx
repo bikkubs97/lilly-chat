@@ -10,16 +10,12 @@ import { Button } from "@/components/ui/button";
 import LillyFlowerScatter from "@/components/illustrations/lilly-flower-scatter";
 import LillyLoading from "@/components/illustrations/lilly-loading";
 
-interface ConversationMessage {
-  role: "assistant" | "user" | "system";
-  content: string;
-}
-
 interface Conversation {
   _id: string;
   title: string;
   updatedAt: string;
-  messages: ConversationMessage[];
+  lastMessage?: string;
+  messageCount: number;
 }
 
 export default function ChatHistoryPage() {
@@ -29,6 +25,7 @@ export default function ChatHistoryPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [total, setTotal] = useState(0);
   const [message, setMessage] = useState("");
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
 
   useEffect(() => {
     async function loadHistory() {
@@ -82,6 +79,21 @@ export default function ChatHistoryPage() {
     }
   }
 
+  async function loadOlderConversations() {
+    setIsLoadingMore(true);
+    try {
+      const response = await fetch(`/api/conversations?offset=${conversations.length}`, { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to load older conversations.");
+      setConversations((items) => [...items, ...(data.conversations || [])]);
+      setTotal(data.total ?? total);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Unable to load older conversations.");
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }
+
   return (
     <div className="app-background flex min-h-screen flex-col text-slate-900">
       <Header />
@@ -118,7 +130,7 @@ export default function ChatHistoryPage() {
           <section className="relative z-10 space-y-4">
             <div className="flex items-center justify-between px-1 text-sm text-slate-600">
               <span>{total} {total === 1 ? "conversation" : "conversations"}</span>
-              {total > conversations.length && <span>Showing the 50 most recent</span>}
+              {total > conversations.length && <span>Showing {conversations.length} of {total}</span>}
             </div>
             {conversations.length === 0 ? (
               <div className="glass-surface-strong rounded-3xl px-6 py-10 text-center">
@@ -128,17 +140,14 @@ export default function ChatHistoryPage() {
                 <Button asChild className="mt-5 rounded-2xl"><Link href="/chat?new=1">Start chatting</Link></Button>
               </div>
             ) : conversations.map((conversation) => {
-              const lastMessage = [...(conversation.messages || [])].reverse().find((item) => item.role !== "system" && item.content.trim());
-              const messageCount = (conversation.messages || []).filter((item) => item.role === "user").length;
-
               return (
                 <article key={conversation._id} className="glass-surface group flex flex-col gap-4 rounded-3xl p-5 transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:border-pink-200 hover:shadow-lg hover:shadow-pink-900/[0.06] sm:flex-row sm:items-center sm:justify-between sm:p-6">
                   <Link href={`/chat?conversation=${encodeURIComponent(conversation._id)}`} className="min-w-0 flex-1 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <h2 className="truncate text-lg font-semibold text-slate-900">{conversation.title || "Conversation with Lilly"}</h2>
-                      <span className="rounded-full border border-pink-200 bg-pink-50 px-2.5 py-1 text-xs font-medium text-pink-800">{messageCount} {messageCount === 1 ? "message" : "messages"}</span>
+                      <span className="rounded-full border border-pink-200 bg-pink-50 px-2.5 py-1 text-xs font-medium text-pink-800">{conversation.messageCount} {conversation.messageCount === 1 ? "message" : "messages"}</span>
                     </div>
-                    <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-700">{lastMessage?.content || "Continue this conversation with Lilly."}</p>
+                    <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-700">{conversation.lastMessage || "Continue this conversation with Lilly."}</p>
                     <div className="mt-3 flex items-center gap-2 text-xs text-slate-500">
                       <span>{new Date(conversation.updatedAt).toLocaleString()}</span>
                       <span aria-hidden="true">·</span>
@@ -151,6 +160,7 @@ export default function ChatHistoryPage() {
                 </article>
               );
             })}
+            {total > conversations.length && <div className="flex justify-center pt-2"><Button type="button" variant="secondary" onClick={() => void loadOlderConversations()} disabled={isLoadingMore}>{isLoadingMore ? "Loading…" : "Load older conversations"}</Button></div>}
           </section>
         )}
 

@@ -14,6 +14,8 @@ export default function SignupPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rePassword, setRePassword] = useState("");
+  const [comfortNote, setComfortNote] = useState("");
+  const [comfortNoteUse, setComfortNoteUse] = useState("when-helpful");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -70,7 +72,7 @@ export default function SignupPage() {
       const res = await fetch("/api/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nickname, email, password }),
+        body: JSON.stringify({ nickname, email, password, comfortNote, comfortNoteUse }),
       });
 
       if (!res.ok) {
@@ -132,6 +134,21 @@ export default function SignupPage() {
               <input type="password" autoComplete="new-password" placeholder="Enter your password again" value={rePassword} onChange={(e) => setRePassword(e.target.value)} className="min-h-12 w-full rounded-2xl border border-emerald-200/80 bg-white/75 px-4 py-3 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-pink-300" />
             </label>
           </div>
+
+          <fieldset className="space-y-3 rounded-2xl border border-pink-200/80 bg-pink-50/50 p-4">
+            <legend className="px-1 text-sm font-semibold text-slate-800">A little more about you <span className="font-normal text-slate-500">(optional)</span></legend>
+            <p className="text-xs leading-5 text-slate-600">Share a place, moment, or memory that feels comforting. Lilly can use this as context in chats. You can skip it or change it later in your profile.</p>
+            <label htmlFor="comfort-note" className="sr-only">A comforting place, moment, or memory</label>
+            <textarea id="comfort-note" maxLength={1200} rows={3} value={comfortNote} onChange={(event) => setComfortNote(event.target.value)} placeholder="Maybe a beach at sunset, your grandmother's garden, or a song that brings you peace…" className="w-full resize-y rounded-xl border border-emerald-200/80 bg-white/85 px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-pink-300" />
+            <label className="block space-y-1.5 text-xs font-medium text-slate-700">
+              <span>When should Lilly bring it up?</span>
+              <select value={comfortNoteUse} onChange={(event) => setComfortNoteUse(event.target.value)} className="min-h-10 w-full rounded-xl border border-emerald-200/80 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-pink-300">
+                <option value="when-helpful">When it seems relevant and helpful</option>
+                <option value="only-when-asked">Only when I ask for it</option>
+              </select>
+            </label>
+            <p className="text-xs text-slate-500">If provided, this note is stored with your account and sent to OpenAI as part of chat requests.</p>
+          </fieldset>
 
           <Button type="submit" className="w-full rounded-2xl shadow-md shadow-pink-900/10" size="lg">
             Sign Up

@@ -16,6 +16,8 @@ const moodEntrySchema = new Schema({
 
 const userSchema = new Schema({
   nickname: { type: String },
+  comfortNote: { type: String, default: "", maxlength: 1200 },
+  comfortNoteUse: { type: String, enum: ["when-helpful", "only-when-asked"], default: "when-helpful" },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   password: { type: String, required: true },
   emailVerified: { type: Boolean, default: false },

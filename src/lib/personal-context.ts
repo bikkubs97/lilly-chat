@@ -25,6 +25,8 @@ interface RelevantJournal {
 }
 
 interface UserContextDocument {
+  comfortNote?: string;
+  comfortNoteUse?: "when-helpful" | "only-when-asked";
   journals?: StoredJournal[];
   moodboard?: StoredMood[];
 }
@@ -85,7 +87,7 @@ export async function getPersonalContext(userId: string, query: string) {
     .filter((entry) => entry.date && new Date(entry.date) >= sevenDaysAgo)
     .sort((first, second) => new Date(second.date || 0).getTime() - new Date(first.date || 0).getTime());
 
-  return { relevantJournals, recentMoods };
+  return { relevantJournals, recentMoods, comfortNote: user.comfortNote || "", comfortNoteUse: user.comfortNoteUse || "when-helpful" };
 }
 
 export function buildPersonalContextBlock(

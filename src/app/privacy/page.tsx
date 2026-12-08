@@ -35,7 +35,7 @@ export default function PrivacyPage() {
             <div className="space-y-4">
               <div>
                 <h3 className="text-lg font-semibold text-pink-700 mb-2">2.1 Account Information</h3>
-                <p>When you create an account, we collect your email address, nickname, and hashed password for authentication purposes.</p>
+                <p>When you create an account, we collect your email address, nickname, and hashed password for authentication purposes. You may also optionally save a comfort note and choose when Lilly may mention it.</p>
               </div>
               <div>
                 <h3 className="text-lg font-semibold text-pink-700 mb-2">2.2 Chat & Journal Data</h3>
@@ -56,7 +56,7 @@ export default function PrivacyPage() {
             <h2 className="text-2xl font-semibold mb-4 text-slate-900">3. How We Use Your Information</h2>
             <ul className="list-disc list-inside space-y-2">
               <li>Provide and improve the Lilly service</li>
-              <li>Personalize your experience and provide relevant features</li>
+              <li>Personalize your experience and provide relevant features. If you save a comfort note, it is stored with your account and included in chat requests sent to OpenAI to generate replies; you can edit or remove it from your profile.</li>
               <li>Authenticate your account and ensure security</li>
               <li>Send administrative communications (e.g., password reset)</li>
               <li>Analyze trends and improve platform functionality</li>

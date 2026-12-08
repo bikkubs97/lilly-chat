@@ -31,8 +31,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { nickname, email, password } = await request.json();
+    const { nickname, email, password, comfortNote, comfortNoteUse } = await request.json();
     const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+    const normalizedComfortNote = typeof comfortNote === "string" ? comfortNote.trim().slice(0, 1200) : "";
+    const safeComfortNoteUse = comfortNoteUse === "only-when-asked" ? "only-when-asked" : "when-helpful";
 
     if (!nickname || !normalizedEmail || typeof password !== "string" || password.length < 6 || password.length > 128) {
       return NextResponse.json(
@@ -70,6 +72,8 @@ export async function POST(request: NextRequest) {
     const verificationToken = crypto.randomBytes(32).toString("hex");
     const newUser = await User.create({
       nickname,
+      comfortNote: normalizedComfortNote,
+      comfortNoteUse: safeComfortNoteUse,
       email: normalizedEmail,
       password: hashedPassword,
       emailVerified: false,

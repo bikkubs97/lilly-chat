@@ -486,7 +486,7 @@ export default function ChatPage() {
 
       <div className="fixed inset-x-0 top-[4.75rem] z-40 px-4 sm:px-6">
         <div className="glass-surface mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-3 rounded-3xl p-3 sm:justify-between sm:p-4">
-          <div className="flex w-full flex-wrap items-center justify-center gap-3 text-center">
+          <div className="flex w-full flex-wrap items-center justify-center gap-3 text-center md:flex-nowrap">
             <Button
               type="button"
               size="sm"
@@ -516,7 +516,7 @@ export default function ChatPage() {
             ) : contextStatus ? (
               <span role="status" className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs text-emerald-800"><LockKeyhole className="size-3.5 shrink-0" aria-hidden="true" />{contextStatus}</span>
             ) : !messages.some((message) => message.role === "user") ? (
-              <span className="inline-flex items-center gap-1.5 text-sm text-slate-700 md:basis-full md:justify-center"><LockKeyhole className="size-3.5 text-pink-700" />Your conversation stays private.</span>
+              <span className="inline-flex items-center gap-1.5 text-sm text-slate-700"><LockKeyhole className="size-3.5 text-pink-700" />Your conversation stays private.</span>
             ) : null}
           </div>
         </div>

@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { BookOpen, Check, LoaderCircle, LockKeyhole, MessageCircle, Mic, Pause, Send, Square, Volume2, X } from "lucide-react";
+import { AlertCircle, BookOpen, Check, LoaderCircle, LockKeyhole, MessageCircle, Mic, Pause, Send, Square, Volume2, X } from "lucide-react";
 import Header from "../_partials/header";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -172,6 +172,7 @@ export default function ChatPage() {
     setMessages(newMessages);
     setInput("");
     setContextStatus("");
+    setVoiceError("");
     inputRef.current?.focus();
     setIsThinking(true);
     const assistantIndex = newMessages.length;
@@ -247,10 +248,15 @@ export default function ChatPage() {
 
     } catch (error) {
       console.error(error);
+      const notice = error instanceof Error && error.message.startsWith("HTTP error!")
+        ? "I couldn't send that message. Please try again."
+        : error instanceof Error && error.message !== "The response stream is unavailable."
+          ? error.message
+          : "Something went wrong. Please try again.";
+      setVoiceError(notice);
       setMessages((previous) => {
         const updated = [...previous];
         const current = updated[assistantIndex];
-        const notice = "Something went wrong. Please try again.";
         if (current?.role === "assistant") updated[assistantIndex] = { ...current, content: current.content ? `${current.content}\n\n${notice}` : notice };
         return updated;
       });
@@ -505,12 +511,13 @@ export default function ChatPage() {
               <Mic className="size-4" aria-hidden="true" />
               {isVoiceMode ? "Text chat" : "Voice chat"}
             </Button>
-            {voiceError && !isVoiceMode ? (
-              <span role="alert" className="max-w-full rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">{voiceError}</span>
-            ) : (
+            {voiceError ? (
+              <span role="alert" className="inline-flex max-w-full items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800"><AlertCircle className="size-4 shrink-0" aria-hidden="true" />{voiceError}</span>
+            ) : contextStatus ? (
+              <span role="status" className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs text-emerald-800"><LockKeyhole className="size-3.5 shrink-0" aria-hidden="true" />{contextStatus}</span>
+            ) : !messages.some((message) => message.role === "user") ? (
               <span className="inline-flex items-center gap-1.5 text-sm text-slate-700 md:basis-full md:justify-center"><LockKeyhole className="size-3.5 text-pink-700" />Your conversation stays private.</span>
-            )}
-            {contextStatus && <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs text-emerald-800">{contextStatus}</span>}
+            ) : null}
           </div>
         </div>
       </div>
@@ -539,7 +546,6 @@ export default function ChatPage() {
               >
                 {isTranscribing ? <LoaderCircle className="size-6 animate-spin" /> : isRecording ? <Square className="size-5" fill="currentColor" /> : <Mic className="size-6" />}
               </Button>
-              {voiceError && <p className="mt-3 text-sm text-rose-800" role="alert">{voiceError}</p>}
               {journalDrafts.filter((draft) => !draft.saved).map((draft) => (
                 <article key={draft.id} className="mt-5 w-full max-w-md rounded-2xl border border-pink-200 bg-white/80 p-4 text-left shadow-sm">
                   <div className="flex items-start gap-2"><BookOpen className="mt-0.5 size-4 shrink-0 text-pink-700" aria-hidden="true" /><div className="min-w-0"><h2 className="font-semibold text-slate-900">{draft.title}</h2><p className="mt-1 line-clamp-3 whitespace-pre-line text-sm leading-5 text-slate-700">{draft.content}</p></div></div>

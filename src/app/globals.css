@@ -3,6 +3,11 @@
 
 @custom-variant dark (&:is(.dark *));
 
+:root {
+  --font-montserrat: "Avenir Next", Montserrat, "Segoe UI", Arial, sans-serif;
+  --font-cormorant: "Iowan Old Style", Baskerville, "Palatino Linotype", Georgia, serif;
+  --font-dancing-script: "Snell Roundhand", "Segoe Script", "Brush Script MT", cursive;
+}
 
 body{
   font-family: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;

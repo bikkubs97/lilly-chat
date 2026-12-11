@@ -1,23 +1,5 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Dancing_Script, Montserrat } from "next/font/google";
-
 import "./globals.css";
-
-const montserrat = Montserrat({
-  variable: "--font-montserrat",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"], // optional: add weights you need
-});
-const cormorant = Cormorant_Garamond({
-  variable: "--font-cormorant",
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-});
-const dancingScript = Dancing_Script({
-  variable: "--font-dancing-script",
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-});
 
 export const metadata: Metadata = {
   title: {
@@ -52,7 +34,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${montserrat.variable} ${cormorant.variable} ${dancingScript.variable} antialiased`}>
+      <body className="antialiased">
         {children}
       </body>
     </html>

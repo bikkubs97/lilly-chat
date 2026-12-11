@@ -99,7 +99,9 @@ export async function POST(req: NextRequest) {
         if (typeof conversationId !== "string" || !mongoose.isValidObjectId(conversationId)) {
           return NextResponse.json({ error: "Invalid conversation." }, { status: 400 });
         }
-        const conversation = await Conversation.findOne({ _id: conversationId, userId: decoded.userId }).select("messages").lean();
+        const conversation = await Conversation.findOne({ _id: conversationId, userId: decoded.userId })
+          .select("messages")
+          .lean() as { messages?: { role: string; content: string }[] } | null;
         if (!conversation) return NextResponse.json({ error: "Conversation not found." }, { status: 404 });
         completeHistory = (conversation.messages || []).map((item) => ({ role: item.role as "user" | "assistant", content: item.content }));
       } else {

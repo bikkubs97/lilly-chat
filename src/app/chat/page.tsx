@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { LoaderCircle, LockKeyhole, MessageCircle, Mic, Pause, Send, Square, Volume2 } from "lucide-react";
+import { BookOpen, Check, LoaderCircle, LockKeyhole, MessageCircle, Mic, Pause, Send, Square, Volume2, X } from "lucide-react";
 import Header from "../_partials/header";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -22,6 +22,15 @@ interface SavedConversation {
   title: string;
   updatedAt: string;
   messages: Message[];
+}
+
+interface JournalDraft {
+  id: string;
+  title: string;
+  content: string;
+  saving: boolean;
+  saved: boolean;
+  error: string;
 }
 
 export default function ChatPage() {
@@ -49,6 +58,7 @@ export default function ChatPage() {
   const [hasCheckedSession, setHasCheckedSession] = useState(false);
   const [historyPrompt, setHistoryPrompt] = useState(false);
   const [isVoiceMode, setIsVoiceMode] = useState(false);
+  const [journalDrafts, setJournalDrafts] = useState<JournalDraft[]>([]);
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -196,8 +206,14 @@ export default function ChatPage() {
 
       function handleStreamEvent(line: string) {
         if (!line.trim()) return;
-        const event = JSON.parse(line) as { type: string; text?: string; message?: string; conversationId?: string | null; usedJournalContext?: boolean; usedMoodContext?: boolean };
+        const event = JSON.parse(line) as { type: string; text?: string; message?: string; conversationId?: string | null; usedJournalContext?: boolean; usedMoodContext?: boolean; id?: string; title?: string; content?: string };
         if (event.type === "sentence") addSentence(event.text || "");
+        if (event.type === "journal_draft" && event.id && event.title && event.content) {
+          setJournalDrafts((drafts) => drafts.some((draft) => draft.id === event.id) ? drafts : [
+            ...drafts,
+            { id: event.id!, title: event.title!, content: event.content!, saving: false, saved: false, error: "" },
+          ]);
+        }
         if (event.type === "error") throw new Error(event.message || "Chat stream failed.");
         if (event.type === "done") {
           if (event.conversationId) {
@@ -236,6 +252,33 @@ export default function ChatPage() {
       });
     } finally {
       setIsThinking(false);
+    }
+  }
+
+  function updateJournalDraft(id: string, field: "title" | "content", value: string) {
+    setJournalDrafts((drafts) => drafts.map((draft) => draft.id === id ? { ...draft, [field]: value, error: "" } : draft));
+  }
+
+  function discardJournalDraft(id: string) {
+    setJournalDrafts((drafts) => drafts.filter((draft) => draft.id !== id));
+  }
+
+  async function saveJournalDraft(id: string) {
+    const draft = journalDrafts.find((item) => item.id === id);
+    if (!draft || draft.saving || draft.saved) return;
+    setJournalDrafts((drafts) => drafts.map((item) => item.id === id ? { ...item, saving: true, error: "" } : item));
+    try {
+      const response = await fetch("/api/journal", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: draft.title.trim(), content: draft.content.trim() }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Unable to save this journal draft.");
+      setJournalDrafts((drafts) => drafts.map((item) => item.id === id ? { ...item, saving: false, saved: true } : item));
+      setContextStatus("Journal draft saved to your journal");
+    } catch (error) {
+      setJournalDrafts((drafts) => drafts.map((item) => item.id === id ? { ...item, saving: false, error: error instanceof Error ? error.message : "Unable to save this journal draft." } : item));
     }
   }
 
@@ -493,6 +536,7 @@ export default function ChatPage() {
                 {isTranscribing ? <LoaderCircle className="size-6 animate-spin" /> : isRecording ? <Square className="size-5" fill="currentColor" /> : <Mic className="size-6" />}
               </Button>
               {voiceError && <p className="mt-3 text-sm text-rose-800" role="alert">{voiceError}</p>}
+              {journalDrafts.length > 0 && <Button type="button" variant="secondary" className="mt-4" onClick={toggleVoiceMode}><BookOpen className="size-4" aria-hidden="true" /> Review journal draft in text chat</Button>}
               <p className="mt-5 text-xs text-slate-600">Your messages are still saved in this conversation. Switch to text chat anytime to read them.</p>
             </section>
           ) : (
@@ -514,6 +558,27 @@ export default function ChatPage() {
                     </div>
                   );
                 })}
+                {journalDrafts.map((draft) => (
+                  <article key={draft.id} className="glass-surface-strong mx-auto w-full max-w-2xl space-y-4 rounded-3xl border border-pink-200/80 p-5 shadow-md shadow-pink-900/[0.05] sm:p-6">
+                    <div className="flex items-start gap-3">
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-pink-50 text-pink-700"><BookOpen className="size-5" aria-hidden="true" /></span>
+                      <div><h2 className="font-semibold text-slate-900">A journal draft for you</h2><p className="mt-1 text-xs leading-5 text-slate-600">Review or edit it. Nothing is saved unless you choose Save.</p></div>
+                    </div>
+                    <label className="block space-y-1.5 text-sm font-medium text-slate-800">Title
+                      <input value={draft.title} maxLength={100} disabled={draft.saved || draft.saving} onChange={(event) => updateJournalDraft(draft.id, "title", event.target.value)} className="min-h-11 w-full rounded-xl border border-emerald-200 bg-white/80 px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-pink-300" />
+                    </label>
+                    <label className="block space-y-1.5 text-sm font-medium text-slate-800">Entry
+                      <textarea value={draft.content} maxLength={4000} rows={5} disabled={draft.saved || draft.saving} onChange={(event) => updateJournalDraft(draft.id, "content", event.target.value)} className="w-full resize-y rounded-xl border border-emerald-200 bg-white/80 px-3 py-2 text-sm leading-6 text-slate-900 focus:outline-none focus:ring-2 focus:ring-pink-300" />
+                    </label>
+                    {draft.error && <p role="alert" className="text-sm text-rose-700">{draft.error}</p>}
+                    <div className="flex flex-wrap gap-2">
+                      <Button type="button" disabled={draft.saving || draft.saved || !draft.title.trim() || !draft.content.trim()} onClick={() => void saveJournalDraft(draft.id)}>
+                        {draft.saved ? <><Check className="size-4" aria-hidden="true" /> Saved to journal</> : draft.saving ? <><LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> Saving…</> : <><BookOpen className="size-4" aria-hidden="true" /> Save to journal</>}
+                      </Button>
+                      {!draft.saved && <Button type="button" variant="secondary" disabled={draft.saving} onClick={() => discardJournalDraft(draft.id)}><X className="size-4" aria-hidden="true" /> Discard</Button>}
+                    </div>
+                  </article>
+                ))}
                 {isThinking && <div className="flex items-center space-x-2 text-slate-600"><div className="glass-surface flex rounded-2xl rounded-bl-none px-4 py-2 shadow-sm"><span className="flex space-x-1"><span className="w-2 h-2 animate-bounce rounded-full bg-emerald-500" /><span className="w-2 h-2 animate-bounce rounded-full bg-emerald-500 delay-150" /><span className="w-2 h-2 animate-bounce rounded-full bg-emerald-500 delay-300" /></span></div><span className="text-xs">Lilly is thinking… 🌸</span></div>}
                 <div ref={messagesEndRef} />
               </section>

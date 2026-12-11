@@ -35,13 +35,28 @@ function formatDate(value: Date | string | undefined) {
   return value ? new Date(value).toLocaleDateString() : "Unknown date";
 }
 
-export async function getPersonalContext(userId: string, query: string) {
+export async function getPersonalContext(userId: string) {
   await connectToDatabase();
-  const user = await User.findById(userId).select("+journals.embedding").lean() as UserContextDocument | null;
+  const user = await User.findById(userId).select("comfortNote comfortNoteUse moodboard").lean() as UserContextDocument | null;
 
   if (!user) {
     throw new Error("User not found");
   }
+
+  const sevenDaysAgo = new Date();
+  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+  const recentMoods = ((user.moodboard || []) as StoredMood[])
+    .filter((entry) => entry.date && new Date(entry.date) >= sevenDaysAgo)
+    .sort((first, second) => new Date(second.date || 0).getTime() - new Date(first.date || 0).getTime());
+
+  return { recentMoods, comfortNote: user.comfortNote || "", comfortNoteUse: user.comfortNoteUse || "when-helpful" };
+}
+
+export async function searchRelevantJournals(userId: string, query: string) {
+  await connectToDatabase();
+  const user = await User.findById(userId).select("journals").select("+journals.embedding").lean() as UserContextDocument | null;
+
+  if (!user) throw new Error("User not found");
 
   const journals = (user.journals || []) as StoredJournal[];
   const recentJournalCandidates = journals
@@ -81,13 +96,7 @@ export async function getPersonalContext(userId: string, query: string) {
     }));
   }
 
-  const sevenDaysAgo = new Date();
-  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-  const recentMoods = ((user.moodboard || []) as StoredMood[])
-    .filter((entry) => entry.date && new Date(entry.date) >= sevenDaysAgo)
-    .sort((first, second) => new Date(second.date || 0).getTime() - new Date(first.date || 0).getTime());
-
-  return { relevantJournals, recentMoods, comfortNote: user.comfortNote || "", comfortNoteUse: user.comfortNoteUse || "when-helpful" };
+  return relevantJournals;
 }
 
 export function buildPersonalContextBlock(

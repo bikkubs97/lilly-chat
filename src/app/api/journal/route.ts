@@ -32,8 +32,11 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { title, content } = body;
 
-    if (!title || !content) {
-      return NextResponse.json({ error: "Title and content are required" }, { status: 400 });
+    if (
+      typeof title !== "string" || !title.trim() || title.trim().length > 100 ||
+      typeof content !== "string" || !content.trim() || content.trim().length > 12000
+    ) {
+      return NextResponse.json({ error: "A title (up to 100 characters) and entry (up to 12,000 characters) are required." }, { status: 400 });
     }
 
     await connectToDatabase();
@@ -43,10 +46,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    const embedding = await getEmbedding(`${title}\n\n${content}`);
+    const cleanTitle = title.trim();
+    const cleanContent = content.trim();
+    const embedding = await getEmbedding(`${cleanTitle}\n\n${cleanContent}`);
     const journalEntry = {
-      title,
-      content,
+      title: cleanTitle,
+      content: cleanContent,
       embedding,
       createdAt: new Date(),
     };

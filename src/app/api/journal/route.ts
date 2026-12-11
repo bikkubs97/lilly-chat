@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getTokenFromRequest, hasSafeRequestOrigin, verifyToken } from "@/lib/auth";
 import connectToDatabase from "@/lib/mongodb";
 import User from "@/models/user";
-import { getTokenFromRequest, hasSafeRequestOrigin, verifyToken } from "@/lib/auth";
-import { getEmbedding } from "@/lib/embeddings";
+import { saveJournalEntry } from "@/lib/journal";
 
 export async function GET(req: NextRequest) {
   try {
@@ -39,28 +39,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "A title (up to 100 characters) and entry (up to 12,000 characters) are required." }, { status: 400 });
     }
 
-    await connectToDatabase();
-    const user = await User.findById(decoded.userId);
-
-    if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
-    }
-
-    const cleanTitle = title.trim();
-    const cleanContent = content.trim();
-    const embedding = await getEmbedding(`${cleanTitle}\n\n${cleanContent}`);
-    const journalEntry = {
-      title: cleanTitle,
-      content: cleanContent,
-      embedding,
-      createdAt: new Date(),
-    };
-
-    user.journals = [...(user.journals || []), journalEntry];
-    await user.save();
-
-    const savedEntry = user.journals[user.journals.length - 1].toObject();
-    delete savedEntry.embedding;
+    const savedEntry = await saveJournalEntry(decoded.userId, title, content);
     return NextResponse.json({ journalEntry: savedEntry });
   } catch (error) {
     console.error("Journal POST error:", error);

@@ -214,6 +214,10 @@ export default function ChatPage() {
             { id: event.id!, title: event.title!, content: event.content!, saving: false, saved: false, error: "" },
           ]);
         }
+        if (event.type === "journal_saved") {
+          setContextStatus(event.title ? `Saved “${event.title}” to your journal` : "Saved to your journal");
+          setJournalDrafts((drafts) => drafts.filter((draft) => draft.saved || draft.title !== event.title));
+        }
         if (event.type === "error") throw new Error(event.message || "Chat stream failed.");
         if (event.type === "done") {
           if (event.conversationId) {
@@ -536,7 +540,17 @@ export default function ChatPage() {
                 {isTranscribing ? <LoaderCircle className="size-6 animate-spin" /> : isRecording ? <Square className="size-5" fill="currentColor" /> : <Mic className="size-6" />}
               </Button>
               {voiceError && <p className="mt-3 text-sm text-rose-800" role="alert">{voiceError}</p>}
-              {journalDrafts.length > 0 && <Button type="button" variant="secondary" className="mt-4" onClick={toggleVoiceMode}><BookOpen className="size-4" aria-hidden="true" /> Review journal draft in text chat</Button>}
+              {journalDrafts.filter((draft) => !draft.saved).map((draft) => (
+                <article key={draft.id} className="mt-5 w-full max-w-md rounded-2xl border border-pink-200 bg-white/80 p-4 text-left shadow-sm">
+                  <div className="flex items-start gap-2"><BookOpen className="mt-0.5 size-4 shrink-0 text-pink-700" aria-hidden="true" /><div className="min-w-0"><h2 className="font-semibold text-slate-900">{draft.title}</h2><p className="mt-1 line-clamp-3 whitespace-pre-line text-sm leading-5 text-slate-700">{draft.content}</p></div></div>
+                  {draft.error && <p role="alert" className="mt-2 text-sm text-rose-700">{draft.error}</p>}
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button type="button" size="sm" disabled={draft.saving} onClick={() => void saveJournalDraft(draft.id)}>{draft.saving ? <><LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> Saving…</> : <><BookOpen className="size-4" aria-hidden="true" /> Save to journal</>}</Button>
+                    <Button type="button" size="sm" variant="secondary" disabled={draft.saving} onClick={() => discardJournalDraft(draft.id)}><X className="size-4" aria-hidden="true" /> Discard</Button>
+                    <Button type="button" size="sm" variant="secondary" onClick={toggleVoiceMode}>Edit draft</Button>
+                  </div>
+                </article>
+              ))}
               <p className="mt-5 text-xs text-slate-600">Your messages are still saved in this conversation. Switch to text chat anytime to read them.</p>
             </section>
           ) : (
@@ -558,7 +572,7 @@ export default function ChatPage() {
                     </div>
                   );
                 })}
-                {journalDrafts.map((draft) => (
+                {journalDrafts.filter((draft) => !draft.saved).map((draft) => (
                   <article key={draft.id} className="glass-surface-strong mx-auto w-full max-w-2xl space-y-4 rounded-3xl border border-pink-200/80 p-5 shadow-md shadow-pink-900/[0.05] sm:p-6">
                     <div className="flex items-start gap-3">
                       <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-pink-50 text-pink-700"><BookOpen className="size-5" aria-hidden="true" /></span>

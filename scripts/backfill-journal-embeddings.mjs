@@ -21,7 +21,9 @@ async function getEmbedding(text) {
 
 try {
   await client.connect();
-  const users = client.db(process.env.MONGODB_DB || "lilly_db").collection("users");
+  const db = client.db(process.env.MONGODB_DB || "lilly_db");
+  const users = db.collection("users");
+  const journalEntries = db.collection("journals");
   let embeddedCount = 0;
 
   for await (const user of users.find({ "journals.0": { $exists: true } })) {
@@ -39,6 +41,13 @@ try {
     if (changed) {
       await users.updateOne({ _id: user._id }, { $set: { journals } });
     }
+  }
+
+  for await (const journal of journalEntries.find({ "embedding.0": { $exists: false } })) {
+    const embedding = await getEmbedding(`${journal.title || "Untitled entry"}\n\n${journal.content || ""}`);
+    await journalEntries.updateOne({ _id: journal._id }, { $set: { embedding } });
+    embeddedCount += 1;
+    await new Promise((resolve) => setTimeout(resolve, 200));
   }
 
   console.log(`Backfill complete: embedded ${embeddedCount} journal entries.`);

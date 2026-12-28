@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
     await connectToDatabase();
 
     const clientIdentifier = request.headers.get("x-forwarded-for") || request.headers.get("x-real-ip") || "unknown";
-    const signupRateLimit = checkRateLimit(`signup:ip:${clientIdentifier.split(",")[0]?.trim() || "unknown"}`, 5, 60 * 60 * 1000);
+    const signupRateLimit = await checkRateLimit(`signup:ip:${clientIdentifier.split(",")[0]?.trim() || "unknown"}`, 5, 60 * 60 * 1000);
     if (!signupRateLimit.allowed) {
       const retryAfter = Math.max(1, Math.ceil((signupRateLimit.resetAt - Date.now()) / 1000));
       return NextResponse.json(

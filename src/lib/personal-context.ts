@@ -1,13 +1,7 @@
 import connectToDatabase from "@/lib/mongodb";
 import { cosineSimilarity, getEmbedding } from "@/lib/embeddings";
+import { getJournals } from "@/lib/journal";
 import User from "@/models/user";
-
-interface StoredJournal {
-  title?: string;
-  content?: string;
-  embedding?: number[];
-  createdAt?: Date | string;
-}
 
 interface StoredMood {
   mood?: string;
@@ -27,7 +21,6 @@ interface RelevantJournal {
 interface UserContextDocument {
   comfortNote?: string;
   comfortNoteUse?: "when-helpful" | "only-when-asked";
-  journals?: StoredJournal[];
   moodboard?: StoredMood[];
 }
 
@@ -53,19 +46,11 @@ export async function getPersonalContext(userId: string) {
 }
 
 export async function searchRelevantJournals(userId: string, query: string) {
-  await connectToDatabase();
-  const user = await User.findById(userId).select("journals").select("+journals.embedding").lean() as UserContextDocument | null;
-
-  if (!user) throw new Error("User not found");
-
-  const journals = (user.journals || []) as StoredJournal[];
-  const recentJournalCandidates = journals
-    .filter((journal) => journal.content)
-    .sort((first, second) => new Date(second.createdAt || 0).getTime() - new Date(first.createdAt || 0).getTime())
-    .slice(0, 3);
+  const journals = (await getJournals(userId, { includeEmbeddings: true, limit: 100 }))
+    .filter((journal) => journal.content);
+  const recentJournalCandidates = journals.slice(0, 3);
   const journalsWithEmbeddings = journals
-    .filter((journal) => journal.content && Array.isArray(journal.embedding) && journal.embedding.length > 0)
-    .slice(-100);
+    .filter((journal) => Array.isArray(journal.embedding) && journal.embedding.length > 0);
 
   let relevantJournals: RelevantJournal[] = [];
   if (journalsWithEmbeddings.length > 0) {

@@ -1,13 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
 import OpenAI from "openai";
+import { hasSafeRequestOrigin } from "@/lib/auth";
+import { checkRateLimit, getRequestIdentifier } from "@/lib/rate-limit";
 
 const MAX_TTS_INPUT_LENGTH = 4096;
+// Voice replies request one clip per sentence, so this is higher than the chat limit.
+const MAX_REQUESTS_PER_MINUTE = 60;
 
 // Audio generation can exceed a platform's short default serverless timeout.
 export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
+  if (!hasSafeRequestOrigin(req)) return NextResponse.json({ error: "Invalid request origin" }, { status: 403 });
   try {
+    const rateLimit = checkRateLimit(`speech:ip:${getRequestIdentifier(req)}`, MAX_REQUESTS_PER_MINUTE, 60_000);
+    if (!rateLimit.allowed) {
+      const retryAfter = Math.max(1, Math.ceil((rateLimit.resetAt - Date.now()) / 1000));
+      return NextResponse.json(
+        { error: "Too many audio requests. Please wait a moment and try again." },
+        { status: 429, headers: { "Retry-After": String(retryAfter) } }
+      );
+    }
+
     const { text } = await req.json();
 
     if (typeof text !== "string" || !text.trim()) {

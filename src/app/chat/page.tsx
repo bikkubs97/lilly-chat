@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { AlertCircle, BookOpen, Check, LoaderCircle, LockKeyhole, MessageCircle, Mic, Pause, Send, Square, Volume2, X } from "lucide-react";
+import { AlertCircle, BookOpen, Check, Heart, LoaderCircle, LockKeyhole, MessageCircle, Mic, Pause, Send, Square, Volume2, X } from "lucide-react";
 import Header from "../_partials/header";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -16,6 +16,8 @@ interface Message {
 }
 
 const CHAT_SESSION_STORAGE_KEY = "lilly.chatSessionMessages";
+// The chat API only uses the latest 12 messages and rejects guest requests with more than 20.
+const GUEST_CONTEXT_LIMIT = 12;
 
 interface SavedConversation {
   _id: string;
@@ -59,6 +61,8 @@ export default function ChatPage() {
   const [historyPrompt, setHistoryPrompt] = useState(false);
   const [isVoiceMode, setIsVoiceMode] = useState(false);
   const [journalDrafts, setJournalDrafts] = useState<JournalDraft[]>([]);
+  const [hasUnsavedMood, setHasUnsavedMood] = useState(false);
+  const [isSavingMood, setIsSavingMood] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -146,6 +150,7 @@ export default function ChatPage() {
 
   function startNewConversation() {
     setActiveConversationId(null);
+    setHasUnsavedMood(false);
     window.localStorage.removeItem(CHAT_SESSION_STORAGE_KEY);
     setMessages([
       { role: "system", content: "You are Lilly, a warm and calm presence — like a trusted friend. Never mention ChatGPT or AI. Always say your name is Lilly. Respond only to emotional wellness topics in a gentle, caring way. Use soft, warm, casual language with emojis." },
@@ -156,6 +161,7 @@ export default function ChatPage() {
 
   function openConversation(conversation: SavedConversation) {
     setActiveConversationId(conversation._id);
+    setHasUnsavedMood(false);
     setMessages([
       { role: "system", content: "You are Lilly, a warm and calm presence — like a trusted friend. Never mention ChatGPT or AI. Always say your name is Lilly. Respond only to emotional wellness topics in a gentle, caring way. Use soft, warm, casual language with emojis." },
       ...conversation.messages,
@@ -165,7 +171,7 @@ export default function ChatPage() {
 
   async function handleSendMessage(messageText?: string) {
     const trimmed = (messageText ?? input).trim();
-    if (!trimmed || isThinking) return;
+    if (!trimmed || isThinking || isSavingMood) return;
     const shouldAutoPlay = messageText !== undefined;
 
     const newMessages: Message[] = [...messages, { role: "user", content: trimmed }];
@@ -184,7 +190,7 @@ export default function ChatPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(isAuthenticated
           ? { message: trimmed, conversationId: activeConversationId }
-          : { messages: newMessages }),
+          : { messages: newMessages.slice(-GUEST_CONTEXT_LIMIT) }),
       });
 
       if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
@@ -223,6 +229,7 @@ export default function ChatPage() {
         if (event.type === "done") {
           if (event.conversationId) {
             setActiveConversationId(event.conversationId);
+            setHasUnsavedMood(true);
             setIsAuthenticated(true);
             fetch("/api/conversations").then((res) => res.ok ? res.json() : null).then((result) => {
               if (result) setConversationCount(result.total ?? result.conversations?.length ?? 0);
@@ -262,6 +269,40 @@ export default function ChatPage() {
       });
     } finally {
       setIsThinking(false);
+    }
+  }
+
+  function stopSpeech() {
+    speechRequestIdRef.current += 1;
+    speechQueueGenerationRef.current += 1;
+    speechQueueRef.current = [];
+    audioRef.current?.pause();
+    currentAudioResolveRef.current?.();
+    currentAudioResolveRef.current = null;
+    setPlayingMessageIndex(null);
+    setLoadingSpeechIndex(null);
+  }
+
+  async function endChatAndSaveMood() {
+    if (isSavingMood || isThinking) return;
+    setIsSavingMood(true);
+    setVoiceError("");
+    try {
+      const response = await fetch("/api/moodboard", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages }),
+      });
+      if (!response.ok) throw new Error(`Mood save failed: ${response.status}`);
+      stopSpeech();
+      startNewConversation();
+      router.replace("/chat");
+      setContextStatus("Mood saved to your moodboard");
+    } catch (error) {
+      console.error(error);
+      setVoiceError("I couldn't save your mood. Please try again.");
+    } finally {
+      setIsSavingMood(false);
     }
   }
 
@@ -511,6 +552,12 @@ export default function ChatPage() {
               <Mic className="size-4" aria-hidden="true" />
               {isVoiceMode ? "Text chat" : "Voice chat"}
             </Button>
+            {isAuthenticated && hasUnsavedMood && (
+              <Button type="button" size="sm" variant="secondary" onClick={() => void endChatAndSaveMood()} disabled={isSavingMood || isThinking || isRecording || isTranscribing} className="whitespace-nowrap">
+                {isSavingMood ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Heart className="size-4" aria-hidden="true" />}
+                {isSavingMood ? "Saving mood…" : "End chat & save mood"}
+              </Button>
+            )}
             {voiceError ? (
               <span role="alert" className="inline-flex max-w-full items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800"><AlertCircle className="size-4 shrink-0" aria-hidden="true" />{voiceError}</span>
             ) : contextStatus ? (
@@ -538,7 +585,7 @@ export default function ChatPage() {
               <Button
                 type="button"
                 onClick={toggleRecording}
-                disabled={isThinking || isTranscribing}
+                disabled={isThinking || isTranscribing || isSavingMood}
                 aria-label={isRecording ? "Stop recording" : "Start voice chat"}
                 size="icon"
                 variant="secondary"
@@ -646,7 +693,7 @@ export default function ChatPage() {
         <Button
           type="button"
           onClick={toggleRecording}
-          disabled={isThinking || isTranscribing}
+          disabled={isThinking || isTranscribing || isSavingMood}
           aria-label={isRecording ? "Stop recording" : "Start voice chat"}
           size="icon"
           variant="secondary"
@@ -656,7 +703,7 @@ export default function ChatPage() {
         </Button>
         <Button
           onClick={() => void handleSendMessage()}
-          disabled={!input.trim() || isThinking}
+          disabled={!input.trim() || isThinking || isSavingMood}
           aria-label="Send message"
           size="icon"
           className="h-12 w-12 self-center rounded-2xl shadow-md shadow-emerald-900/15 sm:w-auto sm:px-4"

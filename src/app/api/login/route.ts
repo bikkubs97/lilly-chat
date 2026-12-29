@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
     }
 
     const clientIdentifier = getRequestIdentifier(req);
-    const loginRateLimit = checkRateLimit(`login:ip:${clientIdentifier}`, 10, 60_000);
+    const loginRateLimit = await checkRateLimit(`login:ip:${clientIdentifier}`, 10, 60_000);
     if (!loginRateLimit.allowed) {
       const retryAfter = Math.max(1, Math.ceil((loginRateLimit.resetAt - Date.now()) / 1000));
       return NextResponse.json(

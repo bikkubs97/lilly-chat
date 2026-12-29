@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import connectToDatabase from "@/lib/mongodb";
-import User from "@/models/user";
+import { getJournalById } from "@/lib/journal";
 import { getTokenFromRequest, verifyToken } from "@/lib/auth";
 
 export async function GET(
@@ -12,14 +11,7 @@ export async function GET(
     const decoded = verifyToken(token);
     const { id } = await params;
 
-    await connectToDatabase();
-    const user = await User.findById(decoded.userId);
-
-    if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
-    }
-
-    const journalEntry = user.journals.id(id);
+    const journalEntry = await getJournalById(decoded.userId, id);
     if (!journalEntry) {
       return NextResponse.json({ error: "Journal entry not found" }, { status: 404 });
     }

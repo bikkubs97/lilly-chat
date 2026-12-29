@@ -8,6 +8,7 @@ import connectToDatabase from "@/lib/mongodb";
 import Conversation from "@/models/conversation";
 import { checkRateLimit, getRequestIdentifier } from "@/lib/rate-limit";
 import { saveJournalEntry } from "@/lib/journal";
+import { isExplicitJournalSaveIntent } from "@/lib/journal-intent";
 
 const LILLY_SYSTEM_PROMPT = `You are Lilly, a warm and empathetic mental-wellness companion.
 
@@ -75,13 +76,6 @@ const SAVE_JOURNAL_TOOL: OpenAI.Chat.Completions.ChatCompletionTool = {
   },
 };
 
-function isExplicitJournalSaveIntent(text: string) {
-  const normalized = text.trim().toLowerCase();
-  if (/\b(?:don't|do not|never|cannot|can't|won't|wouldn't)\b.{0,40}\b(?:save|store|record|add|keep|write)\b/.test(normalized)) return false;
-  return /\b(?:save|store|record|add|keep|write)\b/.test(normalized)
-    && /\b(?:journal|entry|this|it|that)\b/.test(normalized);
-}
-
 function cleanNickname(nickname?: string) {
   if (!nickname) return "";
   return nickname.trim().replace(/\s+/g, " ").slice(0, 40);
@@ -95,7 +89,7 @@ export async function POST(req: NextRequest) {
     const decoded = token ? verifyToken(token) : null;
     const clientIdentifier = getRequestIdentifier(req);
     const rateLimitKey = decoded?.userId ? `chat:user:${decoded.userId}` : `chat:ip:${clientIdentifier}`;
-    const rateLimit = checkRateLimit(rateLimitKey, 20, 60_000);
+    const rateLimit = await checkRateLimit(rateLimitKey, 20, 60_000);
 
     if (!rateLimit.allowed) {
       const retryAfter = Math.max(1, Math.ceil((rateLimit.resetAt - Date.now()) / 1000));
@@ -184,10 +178,8 @@ export async function POST(req: NextRequest) {
       model: "gpt-4.1-mini",
       messages: modelMessages,
       ...(decoded ? {
-        tools: explicitJournalSave ? [SAVE_JOURNAL_TOOL] : JOURNAL_TOOLS,
-        tool_choice: explicitJournalSave
-          ? { type: "function" as const, function: { name: "save_journal_entry" } }
-          : "auto" as const,
+        tools: explicitJournalSave ? [...JOURNAL_TOOLS, SAVE_JOURNAL_TOOL] : JOURNAL_TOOLS,
+        tool_choice: "auto" as const,
       } : {}),
       temperature: 0.4,
       max_tokens: 800,

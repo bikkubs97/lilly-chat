@@ -113,6 +113,19 @@ npm run build
 npm run start
 ```
 
+### 6. Migrate Older Journal Entries
+
+New entries are stored in the `journals` collection. Older entries inside user
+documents still work, and can be moved when convenient:
+
+```bash
+npm run migrate:journals                      # report only
+npm run migrate:journals -- --apply           # copy entries, keep the originals
+npm run migrate:journals -- --remove-legacy   # delete originals that have a matching copy
+```
+
+Back up the database before using `--remove-legacy`.
+
 ## 📁 Project Structure
 
 ```
@@ -144,6 +157,7 @@ src/
 └── models/
     ├── user.ts                 # User Mongoose schema
     ├── journal.ts              # Journal entry schema
+    ├── rate-limit.ts           # Shared rate limit counters
     └── mood.ts                 # Mood log schema
 ```
 

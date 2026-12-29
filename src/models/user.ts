@@ -1,5 +1,6 @@
 import { Schema, models, model } from "mongoose";
 
+// Legacy: new entries go to the journals collection (see models/journal.ts).
 const journalSchema = new Schema({
   title: { type: String, required: true },
   content: { type: String, required: true },
@@ -26,7 +27,7 @@ const userSchema = new Schema({
   emailVerificationExpires: { type: Date, select: false },
   resetPasswordToken: { type: String, select: false },
   resetPasswordExpires: { type: Date, select: false },
-  journals: { type: [journalSchema], default: [] },
+  journals: { type: [journalSchema], default: undefined, select: false },
   moodboard: { type: [moodEntrySchema], default: [] },
 });
 

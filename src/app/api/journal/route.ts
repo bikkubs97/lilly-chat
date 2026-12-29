@@ -1,22 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getTokenFromRequest, hasSafeRequestOrigin, verifyToken } from "@/lib/auth";
-import connectToDatabase from "@/lib/mongodb";
-import User from "@/models/user";
-import { saveJournalEntry } from "@/lib/journal";
+import { getJournals, saveJournalEntry } from "@/lib/journal";
 
 export async function GET(req: NextRequest) {
   try {
     const token = getTokenFromRequest(req);
     const decoded = verifyToken(token);
 
-    await connectToDatabase();
-    const user = await User.findById(decoded.userId);
-
-    if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
-    }
-
-    return NextResponse.json({ journals: user.journals || [] });
+    // The journal page expects oldest first.
+    const journals = (await getJournals(decoded.userId)).reverse();
+    return NextResponse.json({ journals });
   } catch (error) {
     console.error("Journal GET error:", error);
     return NextResponse.json({ error: "Unable to fetch journals" }, { status: 500 });

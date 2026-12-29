@@ -12,7 +12,7 @@ export const maxDuration = 60;
 export async function POST(req: NextRequest) {
   if (!hasSafeRequestOrigin(req)) return NextResponse.json({ error: "Invalid request origin" }, { status: 403 });
   try {
-    const rateLimit = checkRateLimit(`transcribe:ip:${getRequestIdentifier(req)}`, MAX_REQUESTS_PER_MINUTE, 60_000);
+    const rateLimit = await checkRateLimit(`transcribe:ip:${getRequestIdentifier(req)}`, MAX_REQUESTS_PER_MINUTE, 60_000);
     if (!rateLimit.allowed) {
       const retryAfter = Math.max(1, Math.ceil((rateLimit.resetAt - Date.now()) / 1000));
       return NextResponse.json(

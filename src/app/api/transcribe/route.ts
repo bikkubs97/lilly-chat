@@ -1,13 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import OpenAI from "openai";
+import { hasSafeRequestOrigin } from "@/lib/auth";
+import { checkRateLimit, getRequestIdentifier } from "@/lib/rate-limit";
 
 const MAX_AUDIO_SIZE = 10 * 1024 * 1024;
+const MAX_REQUESTS_PER_MINUTE = 20;
 
 // Transcription latency varies with recording length, especially from a cold start.
 export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
+  if (!hasSafeRequestOrigin(req)) return NextResponse.json({ error: "Invalid request origin" }, { status: 403 });
   try {
+    const rateLimit = checkRateLimit(`transcribe:ip:${getRequestIdentifier(req)}`, MAX_REQUESTS_PER_MINUTE, 60_000);
+    if (!rateLimit.allowed) {
+      const retryAfter = Math.max(1, Math.ceil((rateLimit.resetAt - Date.now()) / 1000));
+      return NextResponse.json(
+        { error: "Too many audio requests. Please wait a moment and try again." },
+        { status: 429, headers: { "Retry-After": String(retryAfter) } }
+      );
+    }
+
     const formData = await req.formData();
     const audio = formData.get("audio");
 
